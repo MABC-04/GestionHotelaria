@@ -7,11 +7,20 @@
         <p class="marca__sub">Hotel Andino · Entrega 1</p>
       </div>
     </div>
-    <nav class="cabecera__meta" aria-label="Contexto de la entrega">
-      <span>Sprints 0-2</span>
-      <span class="separador" aria-hidden="true">·</span>
-      <span>Hito M1</span>
+    <nav class="cabecera__nav" aria-label="Navegación principal">
+      <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Tablero</a>
+      <a routerLink="/disponibilidad" routerLinkActive="activo">Disponibilidad</a>
+      <a routerLink="/reservas" routerLinkActive="activo">Reservas</a>
+      <a routerLink="/salud" routerLinkActive="activo">Salud</a>
     </nav>
+    <div class="cabecera__meta">
+      @if (auth.sesion(); as sesion) {
+        <span>{{ sesion.nombreUsuario }}</span>
+        <button type="button" class="salir" (click)="auth.logout()">Salir</button>
+      } @else {
+        <a routerLink="/login">Acceder</a>
+      }
+    </div>
   </header>
 
   <main class="contenido">

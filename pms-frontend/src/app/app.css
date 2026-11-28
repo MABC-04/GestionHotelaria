@@ -44,8 +44,45 @@
   color: var(--tenue);
 }
 
+.cabecera__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cabecera__nav a {
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--tenue);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.cabecera__nav a:hover {
+  color: var(--texto);
+}
+
+.cabecera__nav a.activo {
+  border-color: rgb(212 175 96 / 45%);
+  color: var(--oro);
+}
+
+.salir {
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: transparent;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
 .cabecera__meta {
   display: flex;
+  align-items: center;
   gap: 10px;
   font-size: 0.74rem;
   letter-spacing: 0.14em;

@@ -1,0 +1,85 @@
+<app-encabezado-pagina
+  etiqueta="S1 · Inventario y tarifas"
+  titulo="Disponibilidad"
+  subtitulo="Habitaciones libres con el desglose de precio por noche."
+/>
+
+<section class="panel">
+  <form class="buscador" (submit)="buscar(); $event.preventDefault()">
+    <label>
+      <span>Entrada</span>
+      <input type="date" [value]="desde()" (input)="cambiarDesde($event)" />
+    </label>
+    <label>
+      <span>Salida</span>
+      <input type="date" [value]="hasta()" (input)="cambiarHasta($event)" />
+    </label>
+    <label>
+      <span>Tipo</span>
+      <select [value]="tipo()" (change)="cambiarTipo($event)">
+        <option value="">Todos</option>
+        @for (opcion of tipos(); track opcion.codigo) {
+          <option [value]="opcion.codigo">{{ opcion.nombre }}</option>
+        }
+      </select>
+    </label>
+    <button type="submit" [disabled]="cargando()">
+      {{ cargando() ? 'Consultando…' : 'Buscar' }}
+    </button>
+  </form>
+</section>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+@if (resultado(); as respuesta) {
+  <section class="resultado">
+    <div class="resultado__fila">
+      <p class="etiqueta">{{ respuesta.noches }} noches · {{ fecha(respuesta.desde) }} → {{ fecha(respuesta.hasta) }}</p>
+      <span class="pildora">{{ respuesta.habitaciones.length }} habitaciones libres</span>
+    </div>
+
+    @if (respuesta.habitaciones.length === 0) {
+      <p class="vacio">No hay habitaciones libres para ese rango.</p>
+    } @else {
+      <div class="tabla">
+        <div class="tabla__fila tabla__fila--cabecera">
+          <span>Habitación</span>
+          <span>Tipo</span>
+          <span>Subtotal</span>
+          <span>Impuestos</span>
+          <span>Total</span>
+          <span>Acción</span>
+        </div>
+        @for (habitacion of respuesta.habitaciones; track habitacion.habitacionId) {
+          <div class="tabla__fila">
+            <span><strong>{{ habitacion.numero }}</strong><small>{{ habitacion.tarifaCodigo ?? 'Sin tarifa' }}</small></span>
+            <span>{{ habitacion.tipoNombre }}</span>
+            <span>{{ importe(habitacion.subtotal, respuesta.moneda) }}</span>
+            <span>{{ importe(habitacion.impuestos, respuesta.moneda) }}</span>
+            <span><strong>{{ importe(habitacion.total, respuesta.moneda) }}</strong></span>
+            <span><button class="reservar" type="button" (click)="reservar(habitacion)">Reservar</button></span>
+          </div>
+          @if (habitacion.sinPrecio) {
+            <p class="aviso aviso--error aviso--fila">
+              Faltan precios para {{ nochesSinPrecio(habitacion.nochesSinPrecio) }}: no se ha inventado tarifa (RN-04).
+            </p>
+          } @else {
+            <details class="desglose">
+              <summary>Desglose por noche</summary>
+              <ul>
+                @for (precio of habitacion.preciosPorNoche; track precio.fecha) {
+                  <li>{{ fecha(precio.fecha) }} · {{ precio.monto | number:'1.2-2' }} + {{ precio.impuesto | number:'1.2-2' }} imp.</li>
+                }
+              </ul>
+            </details>
+          }
+          @if (!habitacion.estanciaValida) {
+            <p class="aviso aviso--fila">Estancia inferior a la mínima de {{ habitacion.estanciaMinima }} noches.</p>
+          }
+        }
+      </div>
+    }
+  </section>
+}

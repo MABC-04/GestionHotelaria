@@ -5,6 +5,7 @@ import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter([])],
@@ -22,6 +23,6 @@ describe('App', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('Reservas hoteleras');
     expect(texto).toContain('Hotel Andino');
-    expect(texto).toContain('Sprints 0-2');
+    expect(texto).toContain('Acceder');
   });
 });

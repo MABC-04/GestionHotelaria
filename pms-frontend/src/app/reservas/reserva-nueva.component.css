@@ -1,0 +1,9 @@
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.formulario .boton {
+  align-self: end;
+}

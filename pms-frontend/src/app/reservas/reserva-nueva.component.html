@@ -1,0 +1,60 @@
+<app-encabezado-pagina
+  etiqueta="S2 · Alta"
+  titulo="Nueva reserva"
+  subtitulo="Habitación {{ habitacionNumero }} · {{ desde() }} → {{ hasta() }}"
+/>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+<section class="panel">
+  <form class="formulario" (submit)="crear(); $event.preventDefault()">
+    <label class="campo">
+      <span>Entrada</span>
+      <input type="date" [value]="desde()" (input)="desde.set($any($event.target).value)" />
+    </label>
+    <label class="campo">
+      <span>Salida</span>
+      <input type="date" [value]="hasta()" (input)="hasta.set($any($event.target).value)" />
+    </label>
+    <label class="campo">
+      <span>Titular</span>
+      <select [value]="titularId()" (change)="titularId.set($any($event.target).value)">
+        @for (huesped of huespedes; track huesped.id) {
+          <option [value]="huesped.id">{{ huesped.nombre }}</option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      <span>Adultos</span>
+      <input type="number" min="1" [value]="adultos()" (input)="adultos.set($any($event.target).value)" />
+    </label>
+    <label class="campo">
+      <span>Niños</span>
+      <input type="number" min="0" [value]="ninos()" (input)="ninos.set($any($event.target).value)" />
+    </label>
+    <label class="campo">
+      <span>Garantía</span>
+      <select [value]="garantia()" (change)="garantia.set($any($event.target).value)">
+        <option value="TARJETA">Tarjeta</option>
+        <option value="DEPOSITO">Depósito</option>
+        <option value="EMPRESA">Empresa</option>
+        <option value="SIN_GARANTIA">Sin garantía</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Descuento (%)</span>
+      <input type="number" min="0" max="100" [value]="descuento()" (input)="descuento.set($any($event.target).value)" />
+    </label>
+    @if (requiereAprobacion()) {
+      <label class="campo">
+        <span>Justificación de la aprobación (RN-09)</span>
+        <input [value]="justificacion()" (input)="justificacion.set($any($event.target).value)" />
+      </label>
+    }
+    <button class="boton" type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Creando…' : 'Confirmar reserva' }}
+    </button>
+  </form>
+</section>

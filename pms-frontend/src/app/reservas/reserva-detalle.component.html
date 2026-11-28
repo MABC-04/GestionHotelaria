@@ -1,0 +1,54 @@
+<app-encabezado-pagina etiqueta="S2 · Ficha" titulo="Reserva" subtitulo="Detalle y cancelación">
+  <a class="boton boton--suave" routerLink="/reservas">Volver al listado</a>
+</app-encabezado-pagina>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+@if (cargando()) {
+  <app-estado-vacio mensaje="Consultando la reserva…" />
+} @else if (reserva(); as r) {
+  <div class="rejilla">
+    <app-tarjeta-dato etiqueta="Código" [valor]="r.codigoConfirmacion" [pie]="r.estado" />
+    <app-tarjeta-dato etiqueta="Huésped" [valor]="r.titular" [pie]="r.adultos + ' adultos · ' + r.ninos + ' niños'" />
+    <app-tarjeta-dato etiqueta="Estancia" [valor]="r.fechaEntrada + ' → ' + r.fechaSalida" pie="ISO · noches de tarifa" />
+    <app-tarjeta-dato etiqueta="Total" [valor]="r.total.toFixed(2)" [pie]="'Descuento ' + r.descuentoPorcentaje + ' %'" />
+  </div>
+
+  <section class="panel detalle">
+    <p class="etiqueta">Condiciones</p>
+    <p>Garantía: <strong>{{ r.tipoGarantia }}</strong> · Política: <strong>{{ r.politicaCancelacion }}</strong></p>
+    <p>Hora límite de llegada: {{ r.horaLimiteLlegada ?? '—' }} · Cargo por cancelación: {{ r.cargoCancelacion.toFixed(2) }}</p>
+    @if (r.motivoCancelacion) {
+      <p class="motivo">Cancelada: {{ r.motivoCancelacion }}</p>
+    }
+  </section>
+
+  <section class="panel">
+    <p class="etiqueta">Habitaciones</p>
+    <table class="tabla">
+      <thead>
+        <tr><th>Habitación</th><th>Tarifa</th><th>Entrada</th><th>Salida</th><th>Noches</th><th>Precio</th></tr>
+      </thead>
+      <tbody>
+        @for (linea of r.lineas; track linea.habitacionId) {
+          <tr>
+            <td>{{ linea.numero }}</td>
+            <td>{{ linea.tarifaCodigo }}</td>
+            <td>{{ linea.fechaEntrada }}</td>
+            <td>{{ linea.fechaSalida }}</td>
+            <td>{{ linea.noches }}</td>
+            <td>{{ linea.precioTotal.toFixed(2) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  @if (cancelada()) {
+    <app-aviso>Reserva cancelada. Cargo aplicado: {{ cargoTexto() }}</app-aviso>
+  } @else if (r.estado !== 'CANCELADA') {
+    <button class="boton accion" type="button" (click)="cancelar()">Cancelar reserva</button>
+  }
+}

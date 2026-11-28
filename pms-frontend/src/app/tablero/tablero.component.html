@@ -1,0 +1,56 @@
+<app-encabezado-pagina
+  etiqueta="Operación del día"
+  titulo="Tablero"
+  subtitulo="Ocupación, limpieza y movimientos de la operación diaria."
+/>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+} @else if (cargando()) {
+  <app-estado-vacio mensaje="Consultando el tablero…" />
+} @else if (tablero(); as t) {
+  <div class="rejilla">
+    <app-tarjeta-dato etiqueta="Ocupación" [valor]="t.ocupadas + ' / ' + t.habitacionesTotales"
+      [pie]="t.porcentajeOcupacion + ' % · ' + t.libres + ' libres'" />
+    <app-tarjeta-dato etiqueta="Llegadas" [valor]="t.llegadas.length" pie="check-in previsto" />
+    <app-tarjeta-dato etiqueta="Salidas" [valor]="t.salidas.length" pie="check-out previsto" />
+    <app-tarjeta-dato etiqueta="Fecha" [valor]="t.fecha" pie="zona America/Guayaquil" />
+  </div>
+
+  <div class="columnas">
+    <section class="panel">
+      <p class="etiqueta">Estado de limpieza</p>
+      @for (estado of estadosLimpieza(); track estado[0]) {
+        <div class="fila"><span>{{ estado[0] }}</span><strong>{{ estado[1] }}</strong></div>
+      } @empty {
+        <app-estado-vacio mensaje="Sin habitaciones registradas." />
+      }
+    </section>
+
+    <section class="panel">
+      <p class="etiqueta">Llegadas del día</p>
+      @for (movimiento of t.llegadas; track movimiento.codigoConfirmacion) {
+        <div class="fila">
+          <span>{{ movimiento.huesped }} · {{ movimiento.habitaciones }}</span>
+          <strong>{{ movimiento.estado }}</strong>
+        </div>
+      } @empty {
+        <app-estado-vacio mensaje="Sin llegadas previstas." />
+      }
+    </section>
+
+    <section class="panel">
+      <p class="etiqueta">Salidas del día</p>
+      @for (movimiento of t.salidas; track movimiento.codigoConfirmacion) {
+        <div class="fila">
+          <span>{{ movimiento.huesped }} · {{ movimiento.habitaciones }}</span>
+          <strong>{{ movimiento.estado }}</strong>
+        </div>
+      } @empty {
+        <app-estado-vacio mensaje="Sin salidas previstas." />
+      }
+    </section>
+  </div>
+
+  <app-aviso>No hay reservas de ejemplo: el tablero muestra la ocupación real de la base.</app-aviso>
+}

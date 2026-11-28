@@ -1,21 +1,25 @@
 # Memoria del proyecto — estado actual
 
-- **Fecha:** 2026-11-17
-- **Rama:** `master` (3 commits: `31368a9` entrega 1, `661b7b4` AGENTS.md,
-  `8f8cfbc` memoria)
-- **Alcance:** entrega 1 = Sprints 0–2 del plan `pms-reservas-plan-build.md`
+- **Fecha:** 2026-11-18
+- **Rama:** `master` (4 commits; fases 0, A y B implementadas pendientes de commit)
+- **Alcance:** entrega 1 (Sprints 0–2) + fases 0, A y B de aplicación del plan
+  `pms-reservas-plan-build.md`
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
-- **Roadmap:** ver «Siguientes fases del desarrollo»; las fases 0–D no están
-  implementadas todavía.
+- **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B terminadas,
+  sigue la Fase C (estancia, folio y cobros).
 
 ## En una frase
 
 El núcleo está construido y **verificado contra PostgreSQL 16.16 real**: modelo
 Ecore con 45 invariantes, esquema con `EXCLUDE` que impide el solapamiento,
 prueba de concurrencia como gate de release, `/health` operativo y consola
-Angular. **No existe todavía API de negocio** (ni disponibilidad ni CRUD de
-reservas): el M1 está garantizado en el dato, no expuesto por REST.
+Angular. Las fases 0, A y B han construido la capa de aplicación completa de
+S1–S2: `JdbcClient` y DTOs `record`, `@RestControllerAdvice` (`23P01` → `409`),
+inventario, tarifas, disponibilidad, tablero, autenticación JWT con permisos por
+rol y CRUD de reservas con bitácora. El M1 ya se puede **ejercitar desde la UI**:
+la segunda reserva sobre la misma habitación y fechas recibe un `409` visible.
+El frontend fue rediseñado con un sistema visual claro premium.
 
 ## Qué está terminado y con qué evidencia
 
@@ -26,15 +30,26 @@ reservas): el M1 está garantizado en el dato, no expuesto por REST.
 | Fixture `.xmi` con exactamente 2 violaciones | ✅ | `FixtureValidacionTest` (3 tests) |
 | Esquema `V1` (inventario, reservas, garantías, retenciones, bitácora) | ✅ | aplicado en PG 16.16 |
 | Seed `V2` (4 habitaciones, 2 tarifas, 730 precios, roles, huéspedes) | ✅ | `pms` con 730 filas de `precio_noche` |
+| Migración `V3` (credenciales bcrypt para JWT) | ✅ | `gerente`/`gerente123`, `recepcion`/`recepcion123` |
 | `rh_sin_solape` (`EXCLUDE USING gist` + `btree_gist`) | ✅ | `SinSolapamientoIT` 5/5, `SQLState 23P01` |
 | M1 con 100 hilos → 1 confirmación, 99 rechazos | ✅ | `#concurrenciaCienHilos` |
 | `GET /health` (sonda JDBC + nº de migraciones) | ✅ | `SaludControllerTest` + smoke real |
+| Fase 0: `GET /api/propiedad` con `JdbcClient` y DTO `record` | ✅ | `PropiedadControllerTest` (2) + `PropiedadIT` (1, PG real) |
+| Manejo global de errores (`23P01` → 409, validación → 400, 404, rango inválido → 400) | ✅ | `GlobalExceptionHandlerTest` (3 tests) |
+| Fase A: `/api/habitaciones`, `/api/tarifas`, `/api/disponibilidad`, `/api/tablero` | ✅ | `DisponibilidadIT` (6, PG real) + 5 tests de contrato |
+| RN-04: noche sin precio se declara, totales `null` | ✅ | `DisponibilidadIT#tipoSinPrecioDeclaraSinPrecio` |
+| Frontend Fase A: tablero como portada y buscador de disponibilidad | ✅ | 8 tests Angular, build 282 kB |
+| Fase B: JWT con permisos por rol y `POST /api/auth/login` | ✅ | `JwtServiceTest` + smoke real (15 permisos de gerente) |
+| Fase B: `/api/reservas` (alta, lista, ficha, modificar, cancelar) | ✅ | `ReservaIT` 7/7 (PG real) + smoke: alta → `409` → cancelación |
+| RN-09/RN-06/RN-11/RN-12: aprobación, sin garantía y bitácora | ✅ | `ReservaIT` (descuento, hora límite 18:00, bitácora) |
+| Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ | 12 tests Angular, build 303 kB |
 | Matriz de trazabilidad generada (45 filas + brechas) | ✅ | `pms-generator` en `process-classes` |
 | Consola Angular 22 (estados operativo/degradado/sin conexión) | ✅ | 5 tests, build 234 kB |
 | CI (PostgreSQL 16 como servicio + diff de matriz + job Angular) | ✅ escrito | `.github/workflows/ci.yml` (aún no ejecutado en GitHub) |
 
 Build de referencia: `.\mvnw.cmd clean verify` → `BUILD SUCCESS` con 10 tests de
-modelo, 1 de backend y 5 de integración (0 omitidos) contra PostgreSQL 16.16.
+modelo, 13 de backend y 19 de integración (0 omitidos) contra PostgreSQL 16.16.
+Frontend: 12 tests y build de 303 kB.
 
 ## Entorno local en el que se verificó
 
@@ -46,8 +61,10 @@ modelo, 1 de backend y 5 de integración (0 omitidos) contra PostgreSQL 16.16.
   - datos: `%TEMP%\opencode\pg16\data` (auth `trust`, usuario `postgres`)
   - arrancar: `& "$env:TEMP\opencode\pg16\pgsql\bin\pg_ctl.exe" -D "$env:TEMP\opencode\pg16\data" -l "$env:TEMP\opencode\pg16\pg.log" start`
   - parar: `& "$env:TEMP\opencode\pg16\pgsql\bin\pg_ctl.exe" -D "$env:TEMP\opencode\pg16\data" stop`
-- Base `pms` creada y migrada (2 migraciones). Los IT usan la base `postgres`
-  con esquemas desechables `pms_it_<hex>`.
+- Los IT usan la base `postgres` con esquemas desechables `pms_it_<hex>`. La
+  base `pms` que se daba por creada no existe en este directorio de datos; el
+  smoke se hace con `PMS_DB_URL=jdbc:postgresql://localhost:5432/postgres`
+  (Flyway aplica V1/V2/V3 en `public`).
 
 ## Cómo reproducir la verificación
 
@@ -63,9 +80,25 @@ npm.cmd ci; npm.cmd test -- --watch=false; npm.cmd run build
 Smoke de la API:
 
 ```powershell
+$env:PMS_DB_URL='jdbc:postgresql://localhost:5432/postgres'
 java -jar pms-backend\target\pms-backend-0.1.0-SNAPSHOT-ejecutable.jar
 curl http://localhost:8080/health
-# {"estado":"UP",...,"baseDatos":{"migraciones":2,"estado":"UP"}}
+# {"estado":"UP",...,"baseDatos":{"migraciones":3,"estado":"UP"}}
+curl http://localhost:8080/api/propiedad
+# {"nombre":"Hotel Andino","moneda":"USD","zonaHoraria":"America/Guayaquil",
+#  "horaCheckIn":"15:00","horaCheckOut":"12:00","horaLimiteSinGarantia":"18:00",
+#  "fechaOperativa":"2026-01-05"}
+curl "http://localhost:8080/api/disponibilidad?desde=2026-11-20&hasta=2026-11-23"
+# 4 habitaciones libres: dobles 348.00 USD (300 + 48 imp.), suites 522.00
+curl "http://localhost:8080/api/tablero?fecha=2026-11-20"
+# {"habitacionesTotales":4,"ocupadas":0,"libres":4,"porcentajeOcupacion":0.0,...}
+curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" `
+  -d '{"nombreUsuario":"gerente","clave":"gerente123"}'
+# token JWT con 15 permisos del rol GERENTE
+curl -X POST http://localhost:8080/api/reservas -H "Authorization: Bearer <token>" `
+  -H "Content-Type: application/json" `
+  -d '{"habitacionId":"00000000-0000-0000-0000-000000000201","fechaEntrada":"2026-11-20","fechaSalida":"2026-11-23","titularId":"00000000-0000-0000-0000-000000000601","adultos":2,"ninos":0,"descuentoPorcentaje":0,"tipoGarantia":"TARJETA"}'
+# 201: código de 8 caracteres y total 348.00; un segundo intento → 409
 ```
 
 ## Mapa de artefactos
@@ -74,8 +107,8 @@ curl http://localhost:8080/health
 |---|---|
 | `pms-model` | `.ecore`, `.ocl` (especificación), `CatalogoInvariantes` (ejecución), `FactoryReservas`, `V`, fixture `.xmi` |
 | `pms-generator` | `GeneradorTrazabilidad` → `pms-docs/trazabilidad.md`; falla si OCL y Java divergen |
-| `pms-backend` | Spring Boot 3.5.3, Flyway `V1`/`V2`, `SaludController`, `SinSolapamientoIT` |
-| `pms-frontend` | Angular 22 standalone: `salud.service`, `salud.component`, proxy `/health` → 8080 |
+| `pms-backend` | Spring Boot 3.5.3, Flyway `V1`/`V2`/`V3`; controladores de salud, propiedad, inventario, disponibilidad, tablero, reservas y auth; `JdbcClient`, `GlobalExceptionHandler`, JWT; 4 IT |
+| `pms-frontend` | Angular 22 standalone rediseñado: `ui/` compartido, tablero, disponibilidad, salud, login y reservas (lista/alta/ficha); JWT con interceptor y guard; proxy `/health`, `/actuator`, `/api` → 8080 |
 | `pms-docs` | matriz de trazabilidad generada |
 | `docs/` | `verificacion-s0.md` y ADR-001/002/003 |
 
@@ -86,19 +119,22 @@ curl http://localhost:8080/health
   clásico de Maven Central no compara `EDate` ni tiene `daysBetween`).
 - **ADR-003:** PostgreSQL 16 nativo y `rh_sin_solape` como mecanismo real de
   concurrencia; OCL nunca decide la carrera.
-- La entrega se limitó a S0 completo (modelo + OCL + esqueleto backend) más el
-  esquema y la garantía de S1–S2.
+- La entrega 1 se limitó a S0 completo (modelo + OCL + esqueleto backend) más el
+  esquema y la garantía de S1–S2. La Fase 0 añadió acceso con `JdbcClient`, DTOs
+  `record`, prefijo `/api` y manejo global de errores; la Fase A añadió
+  inventario, disponibilidad y tablero, sin JPA; la Fase B añadió JWT, `V3`, reservas y rediseño claro premium.
 
 ## Deuda y brechas conocidas
 
-- **Sin API de negocio:** faltan disponibilidad con precios (S1) y
-  crear/modificar/cancelar reserva (S2), además de sus pantallas.
+- **API incompleta solo en operación avanzada:** están S1 y S2 (disponibilidad,
+  reservas, JWT y pantallas); faltan estancia/folio/cobros (S3) y operación (S6/S7).
 - La matriz declara 2/45 invariantes con prueba automatizada y 18/45 con
   refuerzo en base de datos; el resto se valida en modelo/servicio.
 - Tablas de estancia, folio, cargo, pago, bloqueos y grupos: modeladas, no
   persistidas (S3/S7).
-- `SinSolapamientoIT` se desactiva en silencio sin PostgreSQL: hay que mirar
-  `Tests run: 5, Skipped: 0` para afirmar que M1 está verificado.
+- Los IT se desactivan en silencio sin PostgreSQL: hay que mirar
+  `Tests run: 19, Skipped: 0` para afirmar que M1 propiedad, disponibilidad y
+  reservas están verificados.
 - Instalación permanente de PostgreSQL pendiente (requiere UAC); hoy se usa la
   copia portable en `%TEMP%`.
 - La `distributionUrl` del wrapper y el bit ejecutable de `mvnw` se corrigieron a
@@ -108,22 +144,22 @@ curl http://localhost:8080/health
 
 ## Siguientes fases del desarrollo
 
-### Por qué hoy solo se ve "Salud del sistema"
+### Qué se ve hoy en la aplicación
 
-`app.routes.ts` declara una única pantalla (`'' → SaludComponent`) y el backend
-expone un único endpoint (`GET /health`). La base tiene el dominio completo
-(habitaciones, tarifas, precios, reservas), pero **no hay capa de aplicación que
-lo sirva por HTTP ni interfaz que lo muestre**. Es la consecuencia del alcance
-cerrado en la entrega 1: S0 completo + esquema y garantía de concurrencia de
-S1–S2, sin API de negocio.
+Las fases 0, A y B están implementadas: la portada es el tablero de operación,
+hay disponibilidad con buscador, ficha y alta de reservas desde el botón
+"Reservar", login JWT y la sonda de salud en `/salud`. El backend expone
+`/health`, `/api/auth/login`, `/api/propiedad`, `/api/habitaciones`,
+`/api/tarifas`, `/api/disponibilidad`, `/api/tablero` y `/api/reservas`.
+El M1 se puede **ejercitar desde la interfaz**: el segundo intento sobre la
+misma habitación y fechas muestra un `409`.
 
-Las fases siguientes cubren esa brecha. Orden recomendado: **0 → A → B**, y
-después C y D en paralelo con el trabajo transversal.
+El orden que sigue es **C**, y después D en paralelo con el trabajo transversal.
 
-### Fase 0 — Fundaciones de aplicación (sin UI)
+### Fase 0 — Fundaciones de aplicación (sin UI) ✅ terminada el 2026-11-18
 
 - `JdbcClient` para consultas y escrituras; DTOs como `record` en
-  `com.hotel.pms.<dominio>`; nada de entidades JPA (ver decisión pendiente 1).
+  `com.hotel.pms.<dominio>`; nada de entidades JPA (decisión confirmada).
 - `GlobalExceptionHandler`: `SQLState 23P01` → `409 Conflict` con mensaje
   utilizable; validación → `400` con detalle por campo; `404` explícito.
 - Convención de API: prefijo `/api`, JSON en español (`fechaEntrada`,
@@ -134,12 +170,17 @@ después C y D en paralelo con el trabajo transversal.
 **Terminado cuando:** existe un endpoint trivial (`GET /api/propiedad`) con su
 test y el manejador de errores tiene prueba propia.
 
-### Fase A — S1: inventario y disponibilidad (solo lectura)
+**Resultado:** `GET /api/propiedad` con `JdbcClient` y DTO `record` (horas
+`HH:mm`, fecha ISO), `ErrorApi` y `@RestControllerAdvice` con `23P01 → 409`,
+validación → `400` por campo y `404`; 6 tests de backend y 6 IT en verde, más
+smoke real del jar. Sin cambios en frontend ni migraciones.
+
+### Fase A — S1: inventario y disponibilidad (solo lectura) ✅ terminada el 2026-11-18
 
 Backend:
 
 - `GET /api/propiedad` — moneda, zona horaria, horas de check-in/out y hora
-  límite sin garantía.
+  límite sin garantía (✅ ya implementado en la Fase 0).
 - `GET /api/habitaciones` — número, piso, tipo, estado de limpieza y
   `fueraDeServicio`.
 - `GET /api/tarifas?desde=&hasta=` — plan, política de cancelación, estancia
@@ -169,7 +210,13 @@ Frontend:
 habitaciones libres con el total correcto y un `DisponibilidadIT` cubre
 solapamiento, fechas contiguas, tipo sin precio y rango inválido.
 
-### Fase B — S2: reservas (M1 visible en pantalla)
+**Resultado:** cuatro habitaciones libres a 3 noches con totales de 348.00 USD
+(dobles) y 522.00 (suites); `DisponibilidadIT` 6/6 con los cuatro casos, más
+`tableroReflejaOperacion`; 11 tests de backend, 8 de Angular y build de 282 kB.
+Se añadió `/api` al proxy de Angular. Tarifa vigente elegida por código y fechas
+por defecto fijas en 2026, según las decisiones tomadas.
+
+### Fase B — S2: reservas (M1 visible en pantalla) ✅ terminada el 2026-11-18
 
 Backend:
 
@@ -203,6 +250,12 @@ Frontend:
 intento en las mismas fechas recibe `409` visible; `ReservaIT` cubre alta feliz,
 solape, descuento sin aprobación, sin garantía y cancelación con cargo.
 
+**Resultado:** `ReservaIT` 7/7, 13 tests de backend y 19 IT en verde; smoke real
+con login JWT (15 permisos), alta de la 101 con total 348.00, segundo intento
+HTTP 409, disponibilidad 3 habitaciones y cancelación con cargo. Frontend
+rediseñado (claro premium, componentes `ui/` compartidos, rutas de reservas y
+login), 12 tests y build de 303 kB. Migración `V3` añadida; V1/V2 intactas.
+
 ### Fase C — S3: estancia, folio y cobros
 
 - Check-in/check-out, cambios de estado de habitación y autorización de
@@ -235,16 +288,14 @@ completa desde la interfaz y el folio cuadra con el total de la reserva.
   nunca ejecutado).
 - **Migraciones:** todo cambio de esquema entra como `V3__...` en adelante.
 
-### Decisiones pendientes antes de la fase 0
+### Decisiones resueltas antes de la Fase 0 (2026-11-18)
 
-1. **Acceso a datos:** `JdbcClient` (recomendado, coherente con lo verificado y
-   con SQL explícito) vs JPA/Hibernate.
-2. **Portada:** mover la salud a `/salud` y usar el tablero como inicio
-   (recomendado) vs dejar la salud como portada.
-3. **Seed de demo:** migración `V3` con reservas de los próximos días para que el
-   tablero no salga vacío (recomendado) vs mantener el seed sin reservas.
-4. **Autenticación en B:** Spring Security con JWT vs usuario de sesión simulado
-   mientras se construye la UI.
+1. **Acceso a datos:** `JdbcClient` con DTOs `record`, sin JPA/Hibernate.
+2. **Portada:** mover la salud a `/salud` y usar el tablero como inicio (se
+   aplica en la Fase A).
+3. **Seed de demo:** **sin** migración `V3` de reservas; el tablero arrancará
+   vacío hasta que se den de alta reservas.
+4. **Autenticación en B:** Spring Security con JWT (no usuario simulado).
 
 ### Riesgos a vigilar en estas fases
 
@@ -269,3 +320,42 @@ completa desde la interfaz y el folio cuadra con el total de la reserva.
 - Añadido `AGENTS.md` con comandos verificados y trampas del entorno.
 - Fijado `cli.analytics: false` en `angular.json` para que la CLI no escriba
   UUIDs de máquina en el repo.
+- Implementada la Fase 0: `spring-boot-starter-validation`, `JdbcClient` con
+  DTO `record`, `GET /api/propiedad`, `ErrorApi` y `GlobalExceptionHandler`
+  (`23P01 → 409`, validación → 400, 404), con `PropiedadControllerTest`,
+  `GlobalExceptionHandlerTest` y `PropiedadIT`.
+- Confirmadas las cuatro decisiones pendientes: JdbcClient, tablero como
+  portada, sin seed de demo y JWT en la Fase B.
+- Verificado `mvnw clean verify` (10 + 6 + 6 tests, 0 omitidos), frontend
+  (5 tests y build) y smoke real: `/api/propiedad` devuelve `15:00` y
+  `2026-01-05`. El primer intento de smoke falló porque la base `pms` no existe
+  en el data dir portable; se usó `PMS_DB_URL=.../postgres`.
+- Los tests de Angular fallaron una vez por timeout de workers de Vitest al
+  ejecutarlos en paralelo con el reactor Maven; en solitario pasan (5/5).
+- Implementada la Fase A: servicios `JdbcClient` para habitaciones, tarifas,
+  disponibilidad y tablero; `RangoInvalidoException` → 400; DTOs con desglose
+  por noche, `sinPrecio` y estancia mínima informada; `DisponibilidadIT` con
+  esquema efímero y seis casos.
+- Frontend: tablero como portada, `/disponibilidad` y `/salud`, proxy `/api`,
+  servicios HTTP y componentes con tests (8/8). Build de 282 kB.
+- Corregidos tres fallos detectados por los IT: `@RequestParam` necesita el
+  nombre explícito (el compilador no pasa `-parameters`), los parámetros nulos
+  de PostgreSQL requieren `CAST(... AS text|date)` y el test de "sin precio"
+  debe borrar su habitación de prueba para no contaminar los conteos.
+- Verificado `mvnw clean verify` (10 + 11 + 12 tests, 0 omitidos) y smoke real:
+  4 habitaciones libres, totales 348.00/522.00 USD, tablero 0/4 y rango
+  inválido → HTTP 400.
+- Implementada la Fase B: `V3__credenciales.sql` con hashes bcrypt, Spring
+  Security + JJWT (login, filtro, guard, permisos por rol) y `/api/reservas`
+  con alta atómica, reintento de código, modificación, cancelación con política
+  y bitácora; `ReservaIT` 7/7. La cotización se hace directamente desde
+  `precio_noche` para que la exclusión de PostgreSQL sea la única autoridad.
+- Rediseño del frontend integrado: tokens claros premium, componentes
+  `ui/`, login/guard/interceptor JWT y pantallas de reservas; 12 tests Angular
+  y build de 303 kB.
+- Corregidos los fallos del `@WebMvcTest` con seguridad (mocks de `JwtService` y
+  `UserDetailsService` + `@WithMockUser`) y el `@PathVariable` sin nombre
+  explícito, que se manifestaba como 403 en la cancelación.
+- Verificado `mvnw clean verify` (10 + 13 + 19 tests, 0 omitidos) y smoke real:
+  login con 15 permisos, alta de la 101 (348.00), segundo intento 409,
+  disponibilidad 3 habitaciones y cancelación.

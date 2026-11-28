@@ -1,0 +1,20 @@
+.detalle {
+  margin-top: 18px;
+}
+
+.detalle p {
+  margin: 8px 0;
+  color: var(--tenue);
+}
+
+.motivo {
+  color: var(--rojo);
+}
+
+.accion {
+  margin-top: 18px;
+}
+
+app-tarjeta-dato {
+  display: block;
+}

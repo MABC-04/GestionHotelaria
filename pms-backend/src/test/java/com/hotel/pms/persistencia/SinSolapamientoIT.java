@@ -140,7 +140,7 @@ class SinSolapamientoIT {
             assertEquals(4, contar(c, "habitacion"), "habitaciones del seed");
             assertEquals(2, contar(c, "tarifa"), "tarifas del seed");
             assertEquals(730, contar(c, "precio_noche"), "precios de 2026 (2 tarifas x 365)");
-            assertEquals(2, contar(c, "flyway_schema_history"), "migraciones V1 y V2");
+            assertEquals(3, contar(c, "flyway_schema_history"), "migraciones V1, V2 y V3");
         }
     }
 

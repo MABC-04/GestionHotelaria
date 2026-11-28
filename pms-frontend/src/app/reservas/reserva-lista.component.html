@@ -1,0 +1,57 @@
+<app-encabezado-pagina
+  etiqueta="S2 · Reservas"
+  titulo="Reservas"
+  subtitulo="Listado operativo con filtro por estado."
+>
+  <a class="boton" routerLink="/disponibilidad">Nueva reserva</a>
+</app-encabezado-pagina>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+<section class="panel">
+  <label class="campo filtro">
+    <span>Estado</span>
+    <select [value]="estado()" (change)="cambiarEstado($event)">
+      <option value="">Todos</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="CONFIRMADA">Confirmada</option>
+      <option value="EN_CASA">En casa</option>
+      <option value="CANCELADA">Cancelada</option>
+    </select>
+  </label>
+
+  @if (cargando()) {
+    <app-estado-vacio mensaje="Consultando reservas…" />
+  } @else if (reservas().length === 0) {
+    <app-estado-vacio mensaje="No hay reservas todavía. Crea una desde Disponibilidad." />
+  } @else {
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Huésped</th>
+          <th>Habitación</th>
+          <th>Entrada</th>
+          <th>Salida</th>
+          <th>Estado</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (reserva of reservas(); track reserva.id) {
+          <tr>
+            <td><a [routerLink]="['/reservas', reserva.id]">{{ reserva.codigoConfirmacion }}</a></td>
+            <td>{{ reserva.titular }}</td>
+            <td>{{ reserva.habitacion }}</td>
+            <td>{{ reserva.fechaEntrada }}</td>
+            <td>{{ reserva.fechaSalida }}</td>
+            <td><span class="pildora">{{ reserva.estado }}</span></td>
+            <td><strong>{{ reserva.total.toFixed(2) }}</strong></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
