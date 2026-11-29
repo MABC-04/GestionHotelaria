@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -26,14 +27,48 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorApi> conflicto(DataIntegrityViolationException ex) {
-        if (esSolapamiento(ex)) {
+        String estado = estadoSql(ex);
+        if ("23P01".equals(estado)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(new ErrorApi("CONFLICTO_SOLAPAMIENTO",
                             "Esa habitación ya está vendida en esas fechas.", Map.of()));
         }
+        if ("23503".equals(estado)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ErrorApi("NO_ENCONTRADO",
+                            "El recurso solicitado no existe.", Map.of()));
+        }
+        if ("23505".equals(estado) || "23514".equals(estado)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ErrorApi("CONFLICTO_OPERACION",
+                            "La operación no es compatible con el estado actual.", Map.of()));
+        }
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorApi("CONFLICTO_INTEGRIDAD",
                         "La operación viola una restricción de integridad.", Map.of()));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    ResponseEntity<ErrorApi> persistencia(DataAccessException ex) {
+        String estado = estadoSql(ex);
+        if ("23P01".equals(estado)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ErrorApi("CONFLICTO_SOLAPAMIENTO",
+                            "Esa habitación ya está ocupada o retenida en esas fechas.", Map.of()));
+        }
+        if ("P0002".equals(estado) || "23503".equals(estado)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ErrorApi("NO_ENCONTRADO",
+                            "El recurso solicitado no existe.", Map.of()));
+        }
+        if ("55000".equals(estado) || "23505".equals(estado) || "23514".equals(estado)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ErrorApi("CONFLICTO_OPERACION",
+                            "La operación no es compatible con el estado actual.", Map.of()));
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorApi("CONFLICTO_PERSISTENCIA",
+                        "No se pudo completar la operación.", Map.of()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -97,12 +132,12 @@ public class GlobalExceptionHandler {
                 .body(new ErrorApi("NO_ENCONTRADO", ex.getMessage(), Map.of()));
     }
 
-    private static boolean esSolapamiento(Throwable ex) {
+    private static String estadoSql(Throwable ex) {
         for (Throwable actual = ex; actual != null; actual = actual.getCause()) {
-            if (actual instanceof SQLException sqlEx && "23P01".equals(sqlEx.getSQLState())) {
-                return true;
+            if (actual instanceof SQLException sqlEx && sqlEx.getSQLState() != null) {
+                return sqlEx.getSQLState();
             }
         }
-        return false;
+        return null;
     }
 }

@@ -43,9 +43,12 @@ import org.springframework.transaction.interceptor.TransactionInterceptor;
 import com.hotel.pms.comun.ReglaNegocioException;
 import com.hotel.pms.comun.AccesoDenegadoException;
 import com.hotel.pms.comun.ConflictoEstadoReservaException;
+import com.hotel.pms.comun.ConflictoOperacionException;
 import com.hotel.pms.disponibilidad.DisponibilidadDto;
 import com.hotel.pms.disponibilidad.DisponibilidadService;
 import com.hotel.pms.inventario.InventarioService;
+import com.hotel.pms.retencion.CrearRetencionRequest;
+import com.hotel.pms.retencion.RetencionService;
 import com.hotel.pms.seguridad.UsuarioAutenticado;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -79,6 +82,7 @@ class ReservaIT {
     private static HikariDataSource pool;
     private static ReservaService servicio;
     private static DisponibilidadService disponibilidad;
+    private static RetencionService retenciones;
 
     static boolean postgresDisponible() {
         try (Connection c = DriverManager.getConnection(URL, USUARIO, CLAVE)) {
@@ -123,6 +127,7 @@ class ReservaIT {
         JdbcClient jdbc = JdbcClient.create(pool);
         InventarioService inventario = new InventarioService(jdbc);
         disponibilidad = new DisponibilidadService(jdbc, inventario);
+        retenciones = new RetencionService(jdbc);
         servicio = servicioConReloj(Instant.parse("2026-11-19T17:00:00Z"));
     }
 
@@ -160,6 +165,30 @@ class ReservaIT {
     }
 
     @Test
+    @DisplayName("D0.1: una retención incompatible revierte reserva, garantía, línea y bitácora")
+    void altaEsAtomicaSiLaRetencionNoCoincide() {
+        LocalDate entrada = LocalDate.of(2026, 11, 4);
+        UUID retencion = retenciones.crear(
+                new CrearRetencionRequest(UUID.randomUUID(), HAB_101, entrada, entrada.plusDays(2)),
+                GERENTE_AUTH).retencion().id();
+        CrearReservaRequest incompatible = new CrearReservaRequest(
+                retencion, HAB_101, entrada, entrada.plusDays(3), TITULAR, null,
+                2, 0, BigDecimal.ZERO, "TARJETA", null);
+        long reservasAntes = contarSinParametro("SELECT count(*) FROM reserva");
+        long garantiasAntes = contarSinParametro("SELECT count(*) FROM garantia");
+        long lineasAntes = contarSinParametro("SELECT count(*) FROM reserva_habitacion");
+        long bitacorasAntes = contarSinParametro("SELECT count(*) FROM bitacora");
+
+        assertThrows(ConflictoOperacionException.class,
+                () -> servicio.crear(incompatible, GERENTE_AUTH));
+
+        assertEquals(reservasAntes, contarSinParametro("SELECT count(*) FROM reserva"));
+        assertEquals(garantiasAntes, contarSinParametro("SELECT count(*) FROM garantia"));
+        assertEquals(lineasAntes, contarSinParametro("SELECT count(*) FROM reserva_habitacion"));
+        assertEquals(bitacorasAntes, contarSinParametro("SELECT count(*) FROM bitacora"));
+    }
+
+    @Test
     @DisplayName("Un segundo intento en las mismas fechas se rechaza como conflicto 409")
     void solapeRechazado() {
         LocalDate entrada = LocalDate.of(2026, 12, 20);
@@ -167,7 +196,8 @@ class ReservaIT {
         servicio.crear(solicitud(entrada, salida, "TARJETA", BigDecimal.ZERO, null), GERENTE_AUTH);
 
         var error = assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
-                () -> servicio.crear(solicitud(entrada, salida, "TARJETA", BigDecimal.ZERO, null), GERENTE_AUTH));
+                () -> servicio.crear(
+                        solicitud(entrada, salida, "TARJETA", BigDecimal.ZERO, null), GERENTE_AUTH));
         assertTrue(esSolapamiento(error), "PostgreSQL debe rechazar con 23P01");
     }
 
@@ -299,6 +329,31 @@ class ReservaIT {
 
         assertEquals("CONFIRMADA", segunda.estado());
         assertEquals(1, contar("SELECT count(*) FROM bitacora WHERE entidad_id = ? AND accion = 'CONFIRMAR'", id));
+    }
+
+    @Test
+    @DisplayName("D0.1: confirmar vencida conserva EXPIRADA pese a la excepción y no audita CONFIRMAR")
+    void confirmarRetencionVencidaPersisteExpiracion() {
+        UUID id = servicio.crear(solicitud(LocalDate.of(2026, 12, 27), LocalDate.of(2026, 12, 29),
+                "TARJETA", BigDecimal.ZERO, null), GERENTE_AUTH);
+        UUID retencion = consultarUuid(
+                "SELECT id FROM retencion_inventario WHERE reserva_id = ?", id);
+        envejecerRetencion(retencion);
+
+        ConflictoEstadoReservaException error = assertThrows(
+                ConflictoEstadoReservaException.class,
+                () -> servicio.confirmar(id, GERENTE_AUTH));
+
+        assertTrue(error.getMessage().contains("retención venció"));
+        assertEquals("EXPIRADA", servicio.obtener(id).estado(),
+                "noRollbackFor debe conservar la expiración decidida por PostgreSQL");
+        assertEquals(0, contar(
+                "SELECT count(*) FROM bitacora WHERE entidad_id = ? AND accion = 'CONFIRMAR'", id));
+        assertEquals(1, contar(
+                "SELECT count(*) FROM bitacora WHERE entidad_id = ? AND accion = 'EXPIRAR'", id),
+                "la transición persistida a EXPIRADA debe quedar auditada una sola vez");
+        assertEquals(0, contar(
+                "SELECT count(*) FROM reserva_habitacion WHERE reserva_id = ? AND estado_activo", id));
     }
 
     @Test
@@ -475,8 +530,11 @@ class ReservaIT {
 
     private static CrearReservaRequest solicitud(LocalDate entrada, LocalDate salida, String garantia,
             BigDecimal descuento, CrearReservaRequest.AprobacionDescuento aprobacion) {
-        return new CrearReservaRequest(HAB_101, entrada, salida, TITULAR, null, 2, 0, descuento, garantia,
-                aprobacion);
+        UUID retencion = retenciones.crear(
+                new CrearRetencionRequest(UUID.randomUUID(), HAB_101, entrada, salida),
+                GERENTE_AUTH).retencion().id();
+        return new CrearReservaRequest(retencion, HAB_101, entrada, salida, TITULAR, null,
+                2, 0, descuento, garantia, aprobacion);
     }
 
     private static long contar(String sql, UUID id) {
@@ -530,12 +588,54 @@ class ReservaIT {
         }
     }
 
-    private static void actualizarEstado(UUID id, String estado) {
+    private static UUID consultarUuid(String sql, UUID id) {
         try (Connection c = pool.getConnection();
-                var ps = c.prepareStatement("UPDATE reserva SET estado = ? WHERE id = ?")) {
-            ps.setString(1, estado);
-            ps.setObject(2, id);
-            assertEquals(1, ps.executeUpdate());
+                var ps = c.prepareStatement(sql)) {
+            ps.setObject(1, id);
+            var rs = ps.executeQuery();
+            rs.next();
+            return rs.getObject(1, UUID.class);
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void envejecerRetencion(UUID id) {
+        try (Connection c = pool.getConnection();
+                Statement sentencia = c.createStatement()) {
+            sentencia.execute("ALTER TABLE retencion_inventario DISABLE TRIGGER USER");
+            try (var ps = c.prepareStatement("""
+                    UPDATE retencion_inventario
+                       SET creada_en = now() - interval '11 minutes',
+                           expira_en = now() - interval '1 minute'
+                     WHERE id = ?
+                    """)) {
+                ps.setObject(1, id);
+                assertEquals(1, ps.executeUpdate());
+            } finally {
+                sentencia.execute("ALTER TABLE retencion_inventario ENABLE TRIGGER USER");
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void actualizarEstado(UUID id, String estado) {
+        try (Connection c = pool.getConnection()) {
+            try (var consumo = c.prepareStatement("""
+                    SELECT consumir_retencion(
+                        (SELECT id FROM retencion_inventario WHERE reserva_id = ?),
+                        ?)
+                    """)) {
+                consumo.setObject(1, id);
+                consumo.setObject(2, id);
+                consumo.execute();
+            }
+            try (var ps = c.prepareStatement("UPDATE reserva SET estado = ? WHERE id = ?")) {
+                ps.setString(1, estado);
+                ps.setObject(2, id);
+                assertEquals(1, ps.executeUpdate());
+            }
         } catch (SQLException e) {
             throw new IllegalStateException(e);
         }

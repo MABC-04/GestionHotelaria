@@ -3,22 +3,22 @@
 > Documento **generado automáticamente** por `pms-generator` en la fase `process-classes`. No editar a mano.
 > Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.
 
-- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22)
-- **Estado:** C-01–C-20 implementados; Fase C abierta hasta el gate de Bloque 7 (C-23/C-24)
+- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1)
+- **Estado:** C-01–C-22 y D0.1 implementados; C-23/C-24 pendientes manuales; Fase C continúa abierta
 - **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)
-- **Especificación:** `reservas.ocl` (53 invariantes en 15 contextos)
-- **Implementación:** `CatalogoInvariantes` (53 validadores Java)
-- **Persistencia:** migraciones Flyway `V1`–`V6` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`)
+- **Especificación:** `reservas.ocl` (56 invariantes en 15 contextos)
+- **Implementación:** `CatalogoInvariantes` (56 validadores Java)
+- **Persistencia:** migraciones Flyway `V1`–`V7` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`)
 
 ## Resumen de enforcement
 
 | Mecanismo | Invariantes | Cobertura |
 |---|---:|---:|
-| Modelo (validador Java) | 53 | 100 % |
-| Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 26 | 49 % |
-| Prueba automatizada | 20 | 38 % |
+| Modelo (validador Java) | 56 | 100 % |
+| Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 29 | 52 % |
+| Prueba automatizada | 25 | 45 % |
 
-> El invariante OCL **nunca** es el mecanismo de concurrencia. La carrera por la última habitación la resuelve PostgreSQL con `rh_sin_solape` y se demuestra en `SinSolapamientoIT#concurrenciaCienHilos`.
+> El invariante OCL **nunca** es el mecanismo de concurrencia. PostgreSQL resuelve las carreras con `rh_sin_solape` y, para retenciones, con el bloqueo de habitación de `validar_retencion_inventario` y `proteger_linea_con_retenciones`; se demuestra en `SinSolapamientoIT#concurrenciaCienHilos` y en las carreras de `RetencionInventarioIT`.
 
 ## Distribución por regla de negocio
 
@@ -26,6 +26,7 @@
 |---|---:|
 | CU-06 | 3 |
 | CU-12 | 3 |
+| DEC-04 | 5 |
 | RN-01 | 1 |
 | RN-01b | 1 |
 | RN-02 | 3 |
@@ -42,9 +43,9 @@
 | RN-13 | 1 |
 | RN-14 | 2 |
 | RN-15 | 3 |
-| §4.2 (núcleo) | 8 |
+| §4.2 (núcleo) | 6 |
 
-## Evidencia implementada de Fase C
+## Evidencia implementada
 
 | Hitos | Requisitos | Implementación | Pruebas existentes |
 |---|---|---|---|
@@ -54,6 +55,7 @@
 | C-08–C-13 | CU-05, CU-06, CU-12; RN-02, RN-07, RN-12; HU-14/HU-15 | `EstanciaController`, `EstanciaService`, `FolioController`, `FolioService`, `LimpiezaController`, `LimpiezaService` | `OperacionHotelIT` (check-in/out, folio, idempotencia, concurrencia y housekeeping) |
 | C-14–C-17 | operación UI de C-01 y C-08–C-13 | `reserva-detalle`, `estancias`, `limpieza`; servicios de estancia, folio y limpieza | `reserva-detalle.component.spec.ts`, `estancia-detalle.component.spec.ts`, `limpieza.component.spec.ts`, `operaciones-http.spec.ts` |
 | C-18–C-20 | aceptación operativa; HU-15 | flujo integrado y actualización periódica de housekeeping | `flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts` |
+| D0.1 | DEC-04; CU-02; HU-06 | modelo MDD de retención por habitación; Flyway V7; serialización conjunta de reserva y retención | `RetencionInventarioTest`; `RetencionInventarioIT`; `ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarEsIdempotente`, `#confirmarRetencionVencidaPersisteExpiracion` |
 
 ## Matriz completa
 
@@ -100,8 +102,11 @@
 | §4.2 | `codigoConfirmacionUnico` | `Reserva` | ✅ | `codigo_confirmacion` UNIQUE | — |
 | §4.2 | `fechasDentroDeReserva` | `ReservaHabitacion` | ✅ | — | — |
 | §4.2 | `tipoHabitacionCoherente` | `ReservaHabitacion` | ✅ | — | — |
-| §4.2 | `ttlDiezMinutos` | `RetencionInventario` | ✅ | `retencion_ttl` | — |
-| §4.2 | `expiradaNoConsumible` | `RetencionInventario` | ✅ | `retencion_expirada` | — |
+| DEC-04 | `ttlDiezMinutos` | `RetencionInventario` | ✅ | `retencion_ttl` | `RetencionInventarioTest#ttlExacto`; `RetencionInventarioIT#creaConTtlExactoEIdempotenciaPorToken` |
+| DEC-04 | `fechasRetencionCoherentes` | `RetencionInventario` | ✅ | `retencion_fechas` | `RetencionInventarioTest#fechasCoherentes`; `RetencionInventarioIT` (V7) |
+| DEC-04 | `habitacionRetenidaCoherente` | `RetencionInventario` | ✅ | `retencion_habitacion_tipo_fk` + `retencion_cantidad_unitaria` (V7) | `RetencionInventarioTest#habitacionConcretaYTipoCoherente`; `RetencionInventarioIT#carreraReservaRetencion` |
+| DEC-04 | `estadoRetencionCoherente` | `RetencionInventario` | ✅ | `retencion_consumo_estado` + `trg_retencion_validar` (V7) | `RetencionInventarioTest#consumoTrazable`, `#estadosNoConsumidos`; `RetencionInventarioIT#liberaYConsumeIdempotentemente`, `#lineaPropiaAdmitidaYBypassIncompatibleRechazado`, `#transicionesDeReservaGobiernanRetencion` |
+| DEC-04 | `expiradaNoConsumible` | `RetencionInventario` | ✅ | `retencion_expirada` + `retencion_consumo_estado` (V7) | `RetencionInventarioTest#estadosNoConsumidos`; `RetencionInventarioIT#vencimientoEfectivoYJobAtomico`, `#confirmarVencidaExpiraReservaSinConfirmacionParcial`; `ReservaIT#confirmarRetencionVencidaPersisteExpiracion` |
 | §4.2 | `totalConsistente` | `Reserva` | ✅ | — | — |
 | §4.2 | `capacidadRespetada` | `ReservaHabitacion` | ✅ | — | — |
 | RN-07 | `habitacionCorrespondeReserva` | `Estancia` | ✅ | `estancia_linea_reserva_fk` (FK compuesta, V5) | `FaseCModeloTest#habitacionCorrespondeReserva`; `EstanciaFolioIT#pertenenciaYUnicidadDeEstancia`; `OperacionHotelIT#checkInPrecondicionesAtomicas` |
@@ -118,7 +123,7 @@
 Una brecha no es un olvido: es una decisión de alcance. Las invariantes sin mecanismo en base de datos se validan en el modelo y en el servicio; las que no tienen prueba todavía son deuda técnica registrada para los sprints siguientes.
 
 - **Sin refuerzo en base de datos (27):** `bloqueoNoSolapaReserva`, `lateCheckOutRequiereAutorizacion`, `earlyCheckInRequiereAutorizacion`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `cargoCancelacionConforme`, `sinGarantiaTieneHoraLimite`, `expiradaSoloSinGarantia`, `confirmadaRequiereGarantia`, `habitacionLista`, `habitacionNoBloqueada`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoAprobado`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
-- **Sin prueba automatizada (33):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `entradaCompleta`, `modificacionesAuditadas`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `consentimientoAntesDeTratar`, `derechoDeSupresion`, `correoValido`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `ttlDiezMinutos`, `expiradaNoConsumible`, `totalConsistente`, `capacidadRespetada`
+- **Sin prueba automatizada (31):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `entradaCompleta`, `modificacionesAuditadas`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `consentimientoAntesDeTratar`, `derechoDeSupresion`, `correoValido`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
 
 ## Contratos que sostienen esta matriz
 
@@ -130,3 +135,5 @@ Una brecha no es un olvido: es una decisión de alcance. Las invariantes sin mec
 6. `ActualizacionV4V6IT` — la actualización V4→V6 conserva datos y permisos operativos.
 7. `ReservaIT` — confirma, expira y cancela con fronteras, idempotencia y concurrencia.
 8. `OperacionHotelIT` — cubre operación hotelera, folio, housekeeping e idempotencia con carreras reales.
+9. `RetencionInventarioTest` — cubre TTL, rango, habitación concreta y estados en el modelo MDD.
+10. `RetencionInventarioIT` — V7 cubre restricciones, funciones, transiciones idempotentes y carreras reserva-retención contra PostgreSQL real.

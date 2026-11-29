@@ -5,19 +5,53 @@
 />
 
 @if (error(); as mensaje) {
-  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+  <app-aviso tipo="error"><span aria-live="assertive">{{ mensaje }}</span></app-aviso>
+}
+
+<div class="estado-retencion" aria-live="polite">
+  @if (estadoRetencion() === 'cargando') {
+    <app-aviso>Reteniendo la habitación…</app-aviso>
+  } @else if (estadoRetencion() === 'activa') {
+    <app-aviso>
+      <span [attr.title]="'Vencimiento informado por el servidor: ' + retencion()?.expiraEn">
+        Retención activa · <strong>{{ cuentaRegresiva() }}</strong> restantes
+      </span>
+      @if (segundosRestantes() === 0) {
+        · Comprobando vigencia…
+      }
+    </app-aviso>
+  }
+</div>
+
+@if (estadoRetencion() === 'expirada' || estadoRetencion() === 'conflicto' || estadoRetencion() === 'error') {
+  <div class="acciones-retencion">
+    @if (habitacionId) {
+      <button class="boton" type="button" (click)="reintentarRetencion()">Reintentar retención</button>
+    }
+    <button class="boton boton--suave" type="button" (click)="volverADisponibilidad()">Volver a disponibilidad</button>
+  </div>
 }
 
 <section class="panel">
   <form class="formulario" (submit)="crear(); $event.preventDefault()">
+    <fieldset class="campos-formulario" [disabled]="estadoRetencion() === 'expirada'">
+      <legend>Datos de la reserva</legend>
     <label class="campo">
       <span>Entrada</span>
-      <input type="date" [value]="desde()" (input)="desde.set($any($event.target).value)" />
+      <input type="date" required [value]="desde()" (input)="cambiarDesde($event)" />
     </label>
     <label class="campo">
       <span>Salida</span>
-      <input type="date" [value]="hasta()" (input)="hasta.set($any($event.target).value)" />
+      <input type="date" required [value]="hasta()" (input)="cambiarHasta($event)" />
     </label>
+    @if (rangoModificado()) {
+      <div class="actualizar-retencion" role="status">
+        <span>Las fechas cambiaron. Actualiza la retención antes de confirmar.</span>
+        <button class="boton boton--suave" type="button" (click)="actualizarRetencion()">
+          Actualizar retención
+        </button>
+      </div>
+    }
     <label class="campo">
       <span>Titular</span>
       <select [value]="titularId()" (change)="titularId.set($any($event.target).value)">
@@ -53,8 +87,9 @@
         <input [value]="justificacion()" (input)="justificacion.set($any($event.target).value)" />
       </label>
     }
-    <button class="boton" type="submit" [disabled]="enviando()">
+    <button class="boton" type="submit" [disabled]="!puedeCrear()">
       {{ enviando() ? 'Creando…' : 'Confirmar reserva' }}
     </button>
+    </fieldset>
   </form>
 </section>

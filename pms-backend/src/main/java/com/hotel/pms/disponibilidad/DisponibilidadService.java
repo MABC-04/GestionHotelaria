@@ -47,6 +47,13 @@ public class DisponibilidadService {
                    AND rh.estado_activo
                    AND daterange(rh.fecha_entrada, rh.fecha_salida, '[)')
                        && daterange(CAST(:desde AS date), CAST(:hasta AS date), '[)')
+                UNION ALL
+                SELECT 1 FROM retencion_inventario ri
+                 WHERE ri.habitacion_id = :habitacionId
+                   AND ri.estado = 'ACTIVA'
+                   AND ri.expira_en > CURRENT_TIMESTAMP
+                   AND daterange(ri.fecha_entrada, ri.fecha_salida, '[)')
+                       && daterange(CAST(:desde AS date), CAST(:hasta AS date), '[)')
             )
             """;
 

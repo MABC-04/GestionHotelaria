@@ -193,6 +193,7 @@ public final class FixtureReservas {
         txt(retencion, "tokenSesion", "sesion-marta");
         enumLit(m, retencion, "estado", "EstadoRetencion", "ACTIVA");
         ref(retencion, "tipoHabitacion", doble);
+        ref(retencion, "habitacion", h102);
         ref(retencion, "reserva", r3);
 
         return m;

@@ -24,6 +24,7 @@ import com.hotel.pms.comun.RecursoNoEncontradoException;
 import com.hotel.pms.comun.ReglaNegocioException;
 import com.hotel.pms.inventario.HabitacionDto;
 import com.hotel.pms.inventario.InventarioService;
+import com.hotel.pms.retencion.RetencionService;
 import com.hotel.pms.seguridad.UsuarioAutenticado;
 
 /**
@@ -119,12 +120,15 @@ public class ReservaService {
     private final JdbcClient jdbc;
     private final InventarioService inventario;
     private final Clock reloj;
+    private final RetencionService retenciones;
 
     @Autowired
-    public ReservaService(JdbcClient jdbc, InventarioService inventario, Clock reloj) {
+    public ReservaService(
+            JdbcClient jdbc, InventarioService inventario, Clock reloj, RetencionService retenciones) {
         this.jdbc = jdbc;
         this.inventario = inventario;
         this.reloj = reloj;
+        this.retenciones = retenciones;
     }
 
     /**
@@ -132,7 +136,11 @@ public class ReservaService {
      * mano; producción usa siempre el bean de {@link Clock}.
      */
     public ReservaService(JdbcClient jdbc, InventarioService inventario) {
-        this(jdbc, inventario, Clock.systemUTC());
+        this(jdbc, inventario, Clock.systemUTC(), new RetencionService(jdbc));
+    }
+
+    public ReservaService(JdbcClient jdbc, InventarioService inventario, Clock reloj) {
+        this(jdbc, inventario, reloj, new RetencionService(jdbc));
     }
 
     @Transactional
@@ -156,8 +164,13 @@ public class ReservaService {
         UUID id = UUID.randomUUID();
         String codigo = insertarReserva(
                 id, solicitud, usuario, tarifa, propiedad, descuento, total);
-        insertarLinea(id, habitacion, tarifa, solicitud, cotizacion.total());
         insertarGarantia(id, solicitud.tipoGarantia(), solicitud.fechaEntrada(), propiedad);
+        retenciones.vincularParaReserva(solicitud.retencionId(), id, habitacion.id(),
+                habitacion.tipoId(), solicitud.fechaEntrada(), solicitud.fechaSalida(), usuario);
+        insertarLinea(id, habitacion, tarifa, solicitud, cotizacion.total());
+        if ("SIN_GARANTIA".equals(solicitud.tipoGarantia())) {
+            retenciones.consumirParaReserva(solicitud.retencionId(), id);
+        }
         if (descuento.compareTo(TOPE_DESCUENTO) > 0) {
             insertarAprobacion(id, solicitud.aprobacion(), descuento);
         }
@@ -261,7 +274,7 @@ public class ReservaService {
         return new CancelacionRespuestaDto(id, "CANCELADA", cargo);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ConflictoEstadoReservaException.class)
     public ReservaDetalleDto confirmar(UUID id, UsuarioAutenticado usuario) {
         exigir("RESERVA_CONFIRMAR", usuario);
         ReservaRow reserva = reservaBloqueada(id);
@@ -296,6 +309,14 @@ public class ReservaService {
         if (filas != 1) {
             throw new ConflictoEstadoReservaException(
                     "La reserva cambió de estado durante la confirmación");
+        }
+        String estadoResultante = jdbc.sql("SELECT estado FROM reserva WHERE id = :id")
+                .param("id", id)
+                .query(String.class)
+                .single();
+        if ("EXPIRADA".equals(estadoResultante)) {
+            throw new ConflictoEstadoReservaException(
+                    "La retención venció y la reserva fue expirada");
         }
         bitacora(id, usuario.id(), "CONFIRMAR", "PENDIENTE", "CONFIRMADA", "estado");
         return obtener(id);

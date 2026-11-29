@@ -27,7 +27,7 @@ import com.hotel.pms.modelo.validacion.Invariante;
  * matriz publicada nunca describe un estado que el código no tenga. Las
  * columnas de base de datos y de prueba se declaran aquí porque son decisiones
  * de implementación (no derivables del OCL) y se contrastan con las
- * migraciones {@code V1}–{@code V6}.</p>
+ * migraciones {@code V1}–{@code V7}.</p>
  */
 public final class GeneradorTrazabilidad {
 
@@ -53,7 +53,13 @@ public final class GeneradorTrazabilidad {
             Map.entry("fechasCoherentes", "`reserva_fechas`"),
             Map.entry("codigoConfirmacionUnico", "`codigo_confirmacion` UNIQUE"),
             Map.entry("ttlDiezMinutos", "`retencion_ttl`"),
-            Map.entry("expiradaNoConsumible", "`retencion_expirada`"),
+            Map.entry("fechasRetencionCoherentes", "`retencion_fechas`"),
+            Map.entry("habitacionRetenidaCoherente",
+                    "`retencion_habitacion_tipo_fk` + `retencion_cantidad_unitaria` (V7)"),
+            Map.entry("estadoRetencionCoherente",
+                    "`retencion_consumo_estado` + `trg_retencion_validar` (V7)"),
+            Map.entry("expiradaNoConsumible",
+                    "`retencion_expirada` + `retencion_consumo_estado` (V7)"),
             Map.entry("habitacionCorrespondeReserva", "`estancia_linea_reserva_fk` (FK compuesta, V5)"),
             Map.entry("estadoEstanciaCoherente",
                     "`ctr_estancia_coherencia` + `ctr_checkout_habitacion_sucia` (transición check-out, V5)"),
@@ -80,6 +86,24 @@ public final class GeneradorTrazabilidad {
             Map.entry("expiradaSoloSinGarantia", "`ReservaIT#expirarEnFronterasEIdempotencia`"),
             Map.entry("confirmadaRequiereGarantia",
                     "`ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarRechazaPermisoYGarantia`"),
+            Map.entry("ttlDiezMinutos",
+                    "`RetencionInventarioTest#ttlExacto`; "
+                            + "`RetencionInventarioIT#creaConTtlExactoEIdempotenciaPorToken`"),
+            Map.entry("fechasRetencionCoherentes",
+                    "`RetencionInventarioTest#fechasCoherentes`; `RetencionInventarioIT` (V7)"),
+            Map.entry("habitacionRetenidaCoherente",
+                    "`RetencionInventarioTest#habitacionConcretaYTipoCoherente`; "
+                            + "`RetencionInventarioIT#carreraReservaRetencion`"),
+            Map.entry("estadoRetencionCoherente",
+                    "`RetencionInventarioTest#consumoTrazable`, `#estadosNoConsumidos`; "
+                            + "`RetencionInventarioIT#liberaYConsumeIdempotentemente`, "
+                            + "`#lineaPropiaAdmitidaYBypassIncompatibleRechazado`, "
+                            + "`#transicionesDeReservaGobiernanRetencion`"),
+            Map.entry("expiradaNoConsumible",
+                    "`RetencionInventarioTest#estadosNoConsumidos`; "
+                            + "`RetencionInventarioIT#vencimientoEfectivoYJobAtomico`, "
+                            + "`#confirmarVencidaExpiraReservaSinConfirmacionParcial`; "
+                            + "`ReservaIT#confirmarRetencionVencidaPersisteExpiracion`"),
             Map.entry("earlyCheckInRequiereAutorizacion",
                     "`FaseCModeloTest#fronterasYAutorizacionesRn02`; "
                             + "`OperacionHotelIT#checkInExcepcionalConEvidenciaY403`"),
@@ -143,7 +167,13 @@ public final class GeneradorTrazabilidad {
                             + "`limpieza.component.spec.ts`, `operaciones-http.spec.ts`"),
             new EvidenciaFaseC("C-18–C-20", "aceptación operativa; HU-15",
                     "flujo integrado y actualización periódica de housekeeping",
-                    "`flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts`"));
+                    "`flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts`"),
+            new EvidenciaFaseC("D0.1", "DEC-04; CU-02; HU-06",
+                    "modelo MDD de retención por habitación; Flyway V7; "
+                            + "serialización conjunta de reserva y retención",
+                    "`RetencionInventarioTest`; `RetencionInventarioIT`; "
+                            + "`ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarEsIdempotente`, "
+                            + "`#confirmarRetencionVencidaPersisteExpiracion`"));
 
     private GeneradorTrazabilidad() {
     }
@@ -212,17 +242,18 @@ public final class GeneradorTrazabilidad {
                 .append("`process-classes`. No editar a mano.\n")
                 .append("> Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.\n\n");
 
-        sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22)\n");
-        sb.append("- **Estado:** C-01–C-20 implementados; Fase C abierta hasta el gate de Bloque 7 "
-                + "(C-23/C-24)\n");
+        sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1)\n");
+        sb.append("- **Estado:** C-01–C-22 y D0.1 implementados; C-23/C-24 pendientes manuales; "
+                + "Fase C continúa abierta\n");
         sb.append("- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)\n");
         sb.append("- **Especificación:** `reservas.ocl` (")
                 .append(contextos.size()).append(" invariantes en ")
                 .append(new LinkedHashSet<>(contextos.values()).size()).append(" contextos)\n");
         sb.append("- **Implementación:** `CatalogoInvariantes` (")
                 .append(catalogo.size()).append(" validadores Java)\n");
-        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V6`"
-                + " (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`)\n\n");
+        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V7`"
+                + " (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, "
+                + "`V7__retenciones_por_habitacion.sql`)\n\n");
 
         sb.append("## Resumen de enforcement\n\n");
         sb.append("| Mecanismo | Invariantes | Cobertura |\n|---|---:|---:|\n");
@@ -233,8 +264,11 @@ public final class GeneradorTrazabilidad {
                 .append(" | ").append(porcentaje(conPrueba, catalogo.size())).append(" |\n\n");
 
         sb.append("> El invariante OCL **nunca** es el mecanismo de concurrencia. ")
-                .append("La carrera por la última habitación la resuelve PostgreSQL con `rh_sin_solape` ")
-                .append("y se demuestra en `SinSolapamientoIT#concurrenciaCienHilos`.\n\n");
+                .append("PostgreSQL resuelve las carreras con `rh_sin_solape` y, para retenciones, ")
+                .append("con el bloqueo de habitación de `validar_retencion_inventario` y ")
+                .append("`proteger_linea_con_retenciones`; se demuestra en ")
+                .append("`SinSolapamientoIT#concurrenciaCienHilos` y en las carreras de ")
+                .append("`RetencionInventarioIT`.\n\n");
 
         sb.append("## Distribución por regla de negocio\n\n");
         sb.append("| Regla | Invariantes |\n|---|---:|\n");
@@ -243,7 +277,7 @@ public final class GeneradorTrazabilidad {
                         .append(" | ").append(total).append(" |\n"));
         sb.append('\n');
 
-        sb.append("## Evidencia implementada de Fase C\n\n");
+        sb.append("## Evidencia implementada\n\n");
         sb.append("| Hitos | Requisitos | Implementación | Pruebas existentes |\n");
         sb.append("|---|---|---|---|\n");
         EVIDENCIA_FASE_C.forEach(evidencia ->
@@ -302,6 +336,10 @@ public final class GeneradorTrazabilidad {
         sb.append("7. `ReservaIT` — confirma, expira y cancela con fronteras, idempotencia y concurrencia.\n");
         sb.append("8. `OperacionHotelIT` — cubre operación hotelera, folio, housekeeping e idempotencia ")
                 .append("con carreras reales.\n");
+        sb.append("9. `RetencionInventarioTest` — cubre TTL, rango, habitación concreta y estados ")
+                .append("en el modelo MDD.\n");
+        sb.append("10. `RetencionInventarioIT` — V7 cubre restricciones, funciones, transiciones ")
+                .append("idempotentes y carreras reserva-retención contra PostgreSQL real.\n");
         return sb.toString();
     }
 

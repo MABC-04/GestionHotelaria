@@ -1,9 +1,41 @@
-.formulario {
+.campos-formulario {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campos-formulario legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  color: var(--tenue);
+  font-family: var(--serif);
+  font-size: 1.1rem;
 }
 
 .formulario .boton {
   align-self: end;
+}
+
+.estado-retencion {
+  min-height: 52px;
+}
+
+.acciones-retencion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.actualizar-retencion {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 8px;
+  color: var(--tenue);
+  font-size: 0.8rem;
 }

@@ -217,6 +217,7 @@
         <eStructuralFeatures xsi:type="ecore:EReference" name="bloqueos" upperBound="-1" eType="#//BloqueoHabitacion" eOpposite="#//BloqueoHabitacion/habitacion" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="lineasReserva" upperBound="-1" eType="#//ReservaHabitacion" eOpposite="#//ReservaHabitacion/habitacion" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="estancias" upperBound="-1" eType="#//Estancia" eOpposite="#//Estancia/habitacion" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="retenciones" upperBound="-1" eType="#//RetencionInventario" eOpposite="#//RetencionInventario/habitacion" />
     </eClassifiers>
 
     <!-- ================================================================
@@ -311,7 +312,7 @@
         <eStructuralFeatures xsi:type="ecore:EReference" name="politicaCancelacion" lowerBound="1" eType="#//PoliticaCancelacion" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="lineas" lowerBound="1" upperBound="-1" eType="#//ReservaHabitacion" containment="true" eOpposite="#//ReservaHabitacion/reserva" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="garantia" eType="#//Garantia" eOpposite="#//Garantia/reserva" />
-        <eStructuralFeatures xsi:type="ecore:EReference" name="retencion" eType="#//RetencionInventario" eOpposite="#//RetencionInventario/reserva" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="retenciones" upperBound="-1" eType="#//RetencionInventario" eOpposite="#//RetencionInventario/reserva" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="aprobacionDescuento" eType="#//AprobacionDescuento" eOpposite="#//AprobacionDescuento/reserva" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="estancia" eType="#//Estancia" eOpposite="#//Estancia/reserva" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="grupo" eType="#//GrupoReserva" eOpposite="#//GrupoReserva/reservas" />
@@ -353,7 +354,8 @@
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="tokenSesion" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="estado" lowerBound="1" eType="#//EstadoRetencion" defaultValueLiteral="ACTIVA" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="tipoHabitacion" lowerBound="1" eType="#//TipoHabitacion" eOpposite="#//TipoHabitacion/retenciones" />
-        <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" eType="#//Reserva" eOpposite="#//Reserva/retencion" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="habitacion" lowerBound="1" eType="#//Habitacion" eOpposite="#//Habitacion/retenciones" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" eType="#//Reserva" eOpposite="#//Reserva/retenciones" />
     </eClassifiers>
 
     <eClassifiers xsi:type="ecore:EClass" name="BloqueoHabitacion">

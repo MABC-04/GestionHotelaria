@@ -1,5 +1,8 @@
 package com.hotel.pms.reserva;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,9 +18,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.mockito.ArgumentCaptor;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
@@ -40,10 +46,64 @@ class ReservaControllerTest {
     @BeforeEach
     void preparar() {
         servicio = Mockito.mock(ReservaService.class);
+        LocalValidatorFactoryBean validador = new LocalValidatorFactoryBean();
+        validador.afterPropertiesSet();
         mvc = MockMvcBuilders.standaloneSetup(new ReservaController(servicio))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new PrincipalReservaResolver())
+                .setValidator(validador)
                 .build();
+    }
+
+    @Test
+    @DisplayName("POST crear exige y entrega retencionId al ciclo transaccional")
+    void crearConRetencion() throws Exception {
+        UUID retencion = UUID.fromString("20000000-0000-0000-0000-000000000001");
+        when(servicio.crear(any(CrearReservaRequest.class), eq(PRINCIPAL))).thenReturn(ID);
+        when(servicio.obtener(ID)).thenReturn(detalle("PENDIENTE"));
+
+        mvc.perform(post("/api/reservas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "retencionId":"%s",
+                                  "habitacionId":"00000000-0000-0000-0000-000000000201",
+                                  "fechaEntrada":"2026-06-10",
+                                  "fechaSalida":"2026-06-12",
+                                  "titularId":"00000000-0000-0000-0000-000000000601",
+                                  "adultos":2,
+                                  "ninos":0,
+                                  "descuentoPorcentaje":0,
+                                  "tipoGarantia":"TARJETA"
+                                }
+                                """.formatted(retencion)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"));
+
+        ArgumentCaptor<CrearReservaRequest> captor = ArgumentCaptor.forClass(CrearReservaRequest.class);
+        verify(servicio).crear(captor.capture(), eq(PRINCIPAL));
+        assertEquals(retencion, captor.getValue().retencionId());
+    }
+
+    @Test
+    @DisplayName("POST crear rechaza el bypass HTTP sin retencionId")
+    void crearSinRetencion() throws Exception {
+        mvc.perform(post("/api/reservas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "habitacionId":"00000000-0000-0000-0000-000000000201",
+                                  "fechaEntrada":"2026-06-10",
+                                  "fechaSalida":"2026-06-12",
+                                  "titularId":"00000000-0000-0000-0000-000000000601",
+                                  "adultos":2,
+                                  "ninos":0,
+                                  "descuentoPorcentaje":0,
+                                  "tipoGarantia":"TARJETA"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.retencionId").exists());
     }
 
     @Test

@@ -320,6 +320,21 @@ context ReservaHabitacion inv tipoHabitacionCoherente:
 context RetencionInventario inv ttlDiezMinutos:
   self.expiraEn = self.creadaEn.plusMinutes(10)
 
+context RetencionInventario inv fechasRetencionCoherentes:
+  self.fechaEntrada < self.fechaSalida
+
+context RetencionInventario inv habitacionRetenidaCoherente:
+  self.cantidad = 1 and self.habitacion.tipo = self.tipoHabitacion
+
+context RetencionInventario inv estadoRetencionCoherente:
+  (self.estado = EstadoRetencion::CONSUMIDA implies
+    self.consumidaEn->notEmpty() and self.reserva->notEmpty() and
+    self.consumidaEn >= self.creadaEn and self.consumidaEn < self.expiraEn and
+    self.reserva.lineas->exists(l |
+      l.habitacion = self.habitacion and
+      l.fechaEntrada = self.fechaEntrada and l.fechaSalida = self.fechaSalida)) and
+  (self.estado <> EstadoRetencion::CONSUMIDA implies self.consumidaEn->isEmpty())
+
 context RetencionInventario inv expiradaNoConsumible:
   self.estado = EstadoRetencion::EXPIRADA implies self.consumidaEn->isEmpty()
 

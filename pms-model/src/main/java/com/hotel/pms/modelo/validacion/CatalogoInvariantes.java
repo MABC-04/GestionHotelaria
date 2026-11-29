@@ -111,8 +111,11 @@ public final class CatalogoInvariantes {
         inv("—", "codigoConfirmacionUnico", CatalogoInvariantes::codigoConfirmacionUnico);
         inv("—", "fechasDentroDeReserva", CatalogoInvariantes::fechasDentroDeReserva);
         inv("—", "tipoHabitacionCoherente", CatalogoInvariantes::tipoHabitacionCoherente);
-        inv("—", "ttlDiezMinutos", CatalogoInvariantes::ttlDiezMinutos);
-        inv("—", "expiradaNoConsumible", CatalogoInvariantes::expiradaNoConsumible);
+        inv("DEC-04", "ttlDiezMinutos", CatalogoInvariantes::ttlDiezMinutos);
+        inv("DEC-04", "fechasRetencionCoherentes", CatalogoInvariantes::fechasRetencionCoherentes);
+        inv("DEC-04", "habitacionRetenidaCoherente", CatalogoInvariantes::habitacionRetenidaCoherente);
+        inv("DEC-04", "estadoRetencionCoherente", CatalogoInvariantes::estadoRetencionCoherente);
+        inv("DEC-04", "expiradaNoConsumible", CatalogoInvariantes::expiradaNoConsumible);
         inv("—", "totalConsistente", CatalogoInvariantes::totalConsistente);
         inv("—", "capacidadRespetada", CatalogoInvariantes::capacidadRespetada);
         // ---------------------------------------------------------------- C-03
@@ -812,7 +815,54 @@ public final class CatalogoInvariantes {
             LocalDateTime creada = fechaHora(ret, "creadaEn");
             LocalDateTime expira = fechaHora(ret, "expiraEn");
             if (creada == null || expira == null || !expira.equals(creada.plusMinutes(10))) {
-                r.agregar("—", "ttlDiezMinutos", ret, "La retención debe expirar exactamente 10 minutos después de crearse");
+                r.agregar("DEC-04", "ttlDiezMinutos", ret, "La retención debe expirar exactamente 10 minutos después de crearse");
+            }
+        }
+    }
+
+    private static void fechasRetencionCoherentes(ModeloReservas m, Reporte r) {
+        for (EObject ret : m.de("RetencionInventario")) {
+            LocalDate entrada = fecha(ret, "fechaEntrada");
+            LocalDate salida = fecha(ret, "fechaSalida");
+            if (entrada == null || salida == null || !entrada.isBefore(salida)) {
+                r.agregar("DEC-04", "fechasRetencionCoherentes", ret,
+                        "La entrada de la retención debe ser anterior a la salida");
+            }
+        }
+    }
+
+    private static void habitacionRetenidaCoherente(ModeloReservas m, Reporte r) {
+        for (EObject ret : m.de("RetencionInventario")) {
+            EObject habitacion = referencia(ret, "habitacion");
+            EObject tipo = referencia(ret, "tipoHabitacion");
+            if (entero(ret, "cantidad") != 1 || habitacion == null || tipo == null
+                    || referencia(habitacion, "tipo") != tipo) {
+                r.agregar("DEC-04", "habitacionRetenidaCoherente", ret,
+                        "La retención debe representar una habitación concreta de su tipo");
+            }
+        }
+    }
+
+    private static void estadoRetencionCoherente(ModeloReservas m, Reporte r) {
+        for (EObject ret : m.de("RetencionInventario")) {
+            boolean consumida = "CONSUMIDA".equals(enumNombre(ret, "estado"));
+            LocalDateTime consumidaEn = fechaHora(ret, "consumidaEn");
+            LocalDateTime creadaEn = fechaHora(ret, "creadaEn");
+            LocalDateTime expiraEn = fechaHora(ret, "expiraEn");
+            EObject reserva = referencia(ret, "reserva");
+            LocalDate entrada = fecha(ret, "fechaEntrada");
+            LocalDate salida = fecha(ret, "fechaSalida");
+            boolean lineaCoincidente = reserva != null && entrada != null && salida != null
+                    && referencias(reserva, "lineas").stream().anyMatch(linea ->
+                            referencia(linea, "habitacion") == referencia(ret, "habitacion")
+                                    && entrada.equals(fecha(linea, "fechaEntrada"))
+                                    && salida.equals(fecha(linea, "fechaSalida")));
+            boolean consumoEnVentana = consumidaEn != null && creadaEn != null && expiraEn != null
+                    && !consumidaEn.isBefore(creadaEn) && consumidaEn.isBefore(expiraEn);
+            if ((consumida && (!consumoEnVentana || reserva == null || !lineaCoincidente))
+                    || (!consumida && consumidaEn != null)) {
+                r.agregar("DEC-04", "estadoRetencionCoherente", ret,
+                        "Solo una retención consumida en vigencia tiene fecha de consumo y enlaza la reserva de la misma habitación y rango");
             }
         }
     }
@@ -820,7 +870,7 @@ public final class CatalogoInvariantes {
     private static void expiradaNoConsumible(ModeloReservas m, Reporte r) {
         for (EObject ret : m.de("RetencionInventario")) {
             if ("EXPIRADA".equals(enumNombre(ret, "estado")) && fechaHora(ret, "consumidaEn") != null) {
-                r.agregar("—", "expiradaNoConsumible", ret, "Una retención expirada no puede estar consumida");
+                r.agregar("DEC-04", "expiradaNoConsumible", ret, "Una retención expirada no puede estar consumida");
             }
         }
     }

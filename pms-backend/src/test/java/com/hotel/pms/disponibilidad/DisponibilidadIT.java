@@ -182,6 +182,48 @@ class DisponibilidadIT {
     }
 
     @Test
+    @DisplayName("D0.1: disponibilidad excluye ACTIVA vigente y recupera la habitación tras expiry efectivo")
+    void retencionVigenteYExpirada() throws SQLException {
+        UUID retencion = UUID.randomUUID();
+        try (Connection c = pool.getConnection();
+                PreparedStatement ps = c.prepareStatement(
+                        "SELECT crear_retencion(?, ?::uuid, ?::uuid, NULL, DATE '2026-12-25',"
+                                + " DATE '2026-12-27', ?)")) {
+            ps.setObject(1, retencion);
+            ps.setString(2, HAB_101);
+            ps.setString(3, TIPO_DOBLE);
+            ps.setString(4, "disponibilidad-" + retencion);
+            ps.execute();
+        }
+
+        DisponibilidadDto retenida = disponibilidad.consultar(
+                LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 27), null);
+        assertEquals(3, retenida.habitaciones().size());
+        assertTrue(retenida.habitaciones().stream().noneMatch(h -> "101".equals(h.numero())));
+
+        try (Connection c = pool.getConnection();
+                Statement sentencia = c.createStatement()) {
+            sentencia.execute("ALTER TABLE retencion_inventario DISABLE TRIGGER USER");
+            try (PreparedStatement ps = c.prepareStatement("""
+                    UPDATE retencion_inventario
+                       SET creada_en = now() - interval '11 minutes',
+                           expira_en = now() - interval '1 minute'
+                     WHERE id = ?
+                    """)) {
+                ps.setObject(1, retencion);
+                assertEquals(1, ps.executeUpdate());
+            } finally {
+                sentencia.execute("ALTER TABLE retencion_inventario ENABLE TRIGGER USER");
+            }
+        }
+
+        DisponibilidadDto expirada = disponibilidad.consultar(
+                LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 27), null);
+        assertEquals(4, expirada.habitaciones().size());
+        assertEquals("101", porNumero(expirada, "101").numero());
+    }
+
+    @Test
     @DisplayName("RN-04: un tipo sin precio_noche se declara sinPrecio en lugar de inventar importes")
     void tipoSinPrecioDeclaraSinPrecio() throws SQLException {
         UUID tipo = UUID.randomUUID();

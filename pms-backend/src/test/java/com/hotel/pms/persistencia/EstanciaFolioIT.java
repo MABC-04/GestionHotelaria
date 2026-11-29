@@ -90,6 +90,7 @@ class EstanciaFolioIT {
                 .locations("classpath:db/migration")
                 .schemas(esquema)
                 .defaultSchema(esquema)
+                .target("6")
                 .load()
                 .migrate();
     }

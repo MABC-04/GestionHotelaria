@@ -140,6 +140,22 @@ class MetamodeloTest {
         }
     }
 
+    @Test
+    @DisplayName("La retención exige una habitación concreta y conserva tipo y reserva")
+    void estructuraDeRetencionInventario() {
+        ModeloReservas m = ModeloReservas.vacio();
+        EReference habitacion = (EReference) m.clase("RetencionInventario").getEStructuralFeature("habitacion");
+
+        assertNotNull(habitacion);
+        assertEquals(1, habitacion.getLowerBound());
+        assertEquals("Habitacion", habitacion.getEType().getName());
+        assertEquals("retenciones", habitacion.getEOpposite().getName());
+        assertNotNull(m.clase("RetencionInventario").getEStructuralFeature("tipoHabitacion"));
+        assertNotNull(m.clase("RetencionInventario").getEStructuralFeature("reserva"));
+        assertEquals(-1, m.clase("Reserva").getEStructuralFeature("retenciones").getUpperBound(),
+                "Una reserva puede consumir una retención por cada habitación concreta");
+    }
+
     private void comprobarGrupoEvidencia(ModeloReservas m, String bit, String actor, String fecha, String motivo) {
         for (String nombre : List.of(bit, actor, fecha, motivo)) {
             assertNotNull(m.clase("Estancia").getEStructuralFeature(nombre), "Estancia." + nombre);

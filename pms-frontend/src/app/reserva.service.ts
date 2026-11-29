@@ -38,6 +38,7 @@ export interface ReservaDetalle extends ReservaResumen {
 }
 
 export interface CrearReserva {
+  retencionId: string;
   habitacionId: string;
   fechaEntrada: string;
   fechaSalida: string;

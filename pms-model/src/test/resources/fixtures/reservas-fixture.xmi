@@ -4,7 +4,7 @@
   <reservas:TipoHabitacion id="00000000-0000-0000-0000-000000000101" codigo="DOBLE" nombre="Habitaci&#xf3;n doble" capacidadNinos="1" descripcion="Cama queen y ba&#xf1;o privado" propiedad="/0" habitaciones="/3 /4" tarifas="/10" retenciones="/92"/>
   <reservas:TipoHabitacion id="00000000-0000-0000-0000-000000000102" codigo="SUITE" nombre="Suite" capacidadAdultos="3" capacidadNinos="2" descripcion="Dos ambientes con sala" propiedad="/0" habitaciones="/5 /6" tarifas="/41"/>
   <reservas:Habitacion id="00000000-0000-0000-0000-000000000201" numero="101" piso="1" tipo="/1" propiedad="/0" lineasReserva="/83 /88"/>
-  <reservas:Habitacion id="00000000-0000-0000-0000-000000000202" numero="102" piso="1" tipo="/1" propiedad="/0" lineasReserva="/84 /91"/>
+  <reservas:Habitacion id="00000000-0000-0000-0000-000000000202" numero="102" piso="1" tipo="/1" propiedad="/0" lineasReserva="/84 /91" retenciones="/92"/>
   <reservas:Habitacion id="00000000-0000-0000-0000-000000000203" numero="201" piso="2" tipo="/2" propiedad="/0"/>
   <reservas:Habitacion id="00000000-0000-0000-0000-000000000204" numero="202" piso="2" estadoLimpieza="INSPECCIONADA" tipo="/2" propiedad="/0"/>
   <reservas:PoliticaCancelacion id="00000000-0000-0000-0000-000000000301" codigo="FLEXIBLE" horasLimite="48" reembolsable="true" tarifas="/41"/>
@@ -297,11 +297,11 @@
     <reserva href="#/87"/>
   </reservas:ReservaHabitacion>
   <reservas:Garantia id="00000000-0000-0000-0000-000000001102" tipo="DEPOSITO" monto="160.00" referencia="REF-DEPOSITO" autorizadaEn="2026-01-03T09:15" reserva="/87"/>
-  <reservas:Reserva id="00000000-0000-0000-0000-000000000903" codigoConfirmacion="IJ90KL12" fechaEntrada="2026-01-20" fechaSalida="2026-01-22" adultos="2" total="200.00" creadaEn="2026-01-05T08:00" horaLimiteLlegada="18:00" propiedad="/0" titular="/77" canal="/72" politicaCancelacion="/7" retencion="/92">
+  <reservas:Reserva id="00000000-0000-0000-0000-000000000903" codigoConfirmacion="IJ90KL12" fechaEntrada="2026-01-20" fechaSalida="2026-01-22" adultos="2" total="200.00" creadaEn="2026-01-05T08:00" horaLimiteLlegada="18:00" propiedad="/0" titular="/77" canal="/72" politicaCancelacion="/7" retenciones="/92">
     <lineas href="#/91"/>
   </reservas:Reserva>
   <reservas:ReservaHabitacion id="00000000-0000-0000-0000-000000001004" fechaEntrada="2026-01-20" fechaSalida="2026-01-22" precioTotal="200.00" habitacion="/4" tipoHabitacion="/1" tarifa="/10">
     <reserva href="#/90"/>
   </reservas:ReservaHabitacion>
-  <reservas:RetencionInventario id="00000000-0000-0000-0000-000000001201" fechaEntrada="2026-01-20" fechaSalida="2026-01-22" creadaEn="2026-01-05T08:00" expiraEn="2026-01-05T08:10" tokenSesion="sesion-marta" tipoHabitacion="/1" reserva="/90"/>
+  <reservas:RetencionInventario id="00000000-0000-0000-0000-000000001201" fechaEntrada="2026-01-20" fechaSalida="2026-01-22" creadaEn="2026-01-05T08:00" expiraEn="2026-01-05T08:10" tokenSesion="sesion-marta" tipoHabitacion="/1" habitacion="/4" reserva="/90"/>
 </xmi:XMI>

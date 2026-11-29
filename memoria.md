@@ -393,6 +393,24 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 
 ## Bitácora de cierres
 
+### Cierre D0.1 — 2026-11-29
+
+- Cerrada exclusivamente la retención persistida DEC-04/CU-02/HU-06; D0.2 y S4
+  permanecen sin iniciar.
+- Contrato aprobado: habitación concreta, rango `[)`, TTL servidor de 10 min y
+  estados `ACTIVA/CONSUMIDA/EXPIRADA/LIBERADA`.
+- Una garantizada pendiente conserva su retención hasta confirmar; al vencer se
+  expiran ambas atómicamente. `SIN_GARANTIA` consume al crear y sigue RN-06.
+- Modelo y trazabilidad actualizados a 56 invariantes. V7 serializa conjuntamente
+  reservas y retenciones por habitación, preservando `rh_sin_solape`.
+- API: crear, consultar y liberar; consumo integrado al alta/confirmación y job
+  de expiración separado. Angular retiene al abrir el formulario y muestra TTL.
+- Evidencia focalizada: modelo 18/18, backend 16/16, Angular 8/8; PostgreSQL
+  ejecutó 43 IT con 0 omitidas (41 verdes inicialmente y 2/2 verdes tras ajustar
+  un fixture que forzaba estados sin consumir la retención).
+- La expiración TTL genera una única bitácora `EXPIRAR` con actor técnico.
+- C-23/C-24 continúan pendientes de validación manual, sin evidencia de ejecución.
+
 ### Cierre del Bloque 6 de Fase C — 2026-11-29
 
 - Cerrados C-21/C-22 y el Bloque 6; C-23/C-24 permanecen pendientes.

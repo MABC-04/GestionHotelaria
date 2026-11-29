@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -66,6 +67,20 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"));
     }
 
+    @Test
+    @DisplayName("Los SQLState de retenciones conservan la semántica HTTP")
+    void estadosSqlRetencion() throws Exception {
+        mvc.perform(get("/prueba/sql/23P01"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONFLICTO_SOLAPAMIENTO"));
+        mvc.perform(get("/prueba/sql/55000"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONFLICTO_OPERACION"));
+        mvc.perform(get("/prueba/sql/P0002"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"));
+    }
+
     @RestController
     static class ControladorPrueba {
 
@@ -81,6 +96,12 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/prueba/inexistente")
         void inexistente() {
             throw new RecursoNoEncontradoException("No existe");
+        }
+
+        @GetMapping("/prueba/sql/{estado}")
+        void sql(@org.springframework.web.bind.annotation.PathVariable("estado") String estado) {
+            throw new DataAccessResourceFailureException(
+                    "fallo de función", new SQLException("fallo", estado));
         }
     }
 
