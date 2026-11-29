@@ -31,6 +31,27 @@ export const routes: Routes = [
     canActivate: [autenticadoGuard],
     title: 'Ficha de reserva',
   },
+  {
+    path: 'estancias',
+    loadComponent: () =>
+      import('./estancias/estancia-lista.component').then((modulo) => modulo.EstanciaListaComponent),
+    canActivate: [autenticadoGuard],
+    title: 'Estancias',
+  },
+  {
+    path: 'estancias/:id',
+    loadComponent: () =>
+      import('./estancias/estancia-detalle.component').then((modulo) => modulo.EstanciaDetalleComponent),
+    canActivate: [autenticadoGuard],
+    title: 'Detalle de estancia',
+  },
+  {
+    path: 'limpieza',
+    loadComponent: () =>
+      import('./limpieza/limpieza.component').then((modulo) => modulo.LimpiezaComponent),
+    canActivate: [autenticadoGuard],
+    title: 'Limpieza',
+  },
   { path: 'salud', component: SaludComponent, title: 'Salud del sistema' },
   { path: '**', redirectTo: '' },
 ];

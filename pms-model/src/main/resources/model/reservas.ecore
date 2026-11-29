@@ -111,6 +111,10 @@
         <eLiterals name="USUARIO_ADMINISTRAR" value="12" />
         <eLiterals name="REPORTE_VER" value="13" />
         <eLiterals name="OVERBOOKING_HABILITAR" value="14" />
+        <eLiterals name="RESERVA_CONFIRMAR" value="15" />
+        <eLiterals name="ESTANCIA_LEER" value="16" />
+        <eLiterals name="FOLIO_LEER" value="17" />
+        <eLiterals name="ESTANCIA_EXCEPCION_AUTORIZAR" value="18" />
     </eClassifiers>
 
     <!-- ================================================================
@@ -398,7 +402,17 @@
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="llegadaReal" lowerBound="1" eType="#//EDateTime" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="salidaReal" eType="#//EDateTime" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="autorizacionSupervisor" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="false" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="autorizacionSupervisorPor" eType="#//Usuario" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="autorizacionSupervisorEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="motivoAutorizacionSupervisor" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="autorizacionSalidaTardia" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="false" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="autorizacionSalidaTardiaPor" eType="#//Usuario" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="autorizacionSalidaTardiaEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="motivoAutorizacionSalidaTardia" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="autorizacionHabitacion" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="false" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="autorizacionHabitacionPor" eType="#//Usuario" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="autorizacionHabitacionEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="motivoAutorizacionHabitacion" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" lowerBound="1" eType="#//Reserva" eOpposite="#//Reserva/estancia" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="habitacion" lowerBound="1" eType="#//Habitacion" eOpposite="#//Habitacion/estancias" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="propiedad" lowerBound="1" eType="#//Propiedad" eOpposite="#//Propiedad/estancias" />
@@ -409,13 +423,14 @@
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="estado" lowerBound="1" eType="#//EstadoFolio" defaultValueLiteral="ABIERTO" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="saldo" lowerBound="1" eType="#//Decimal" defaultValueLiteral="0" />
-        <eStructuralFeatures xsi:type="ecore:EReference" name="estancia" eType="#//Estancia" eOpposite="#//Estancia/folio" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="estancia" lowerBound="1" eType="#//Estancia" eOpposite="#//Estancia/folio" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="cargos" upperBound="-1" eType="#//Cargo" containment="true" eOpposite="#//Cargo/folio" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="pagos" upperBound="-1" eType="#//Pago" containment="true" eOpposite="#//Pago/folio" />
     </eClassifiers>
 
     <eClassifiers xsi:type="ecore:EClass" name="Cargo">
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="operacionId" lowerBound="1" eType="#//UUID" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="concepto" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="monto" lowerBound="1" eType="#//Decimal" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="fecha" lowerBound="1" eType="#//EDateTime" />
@@ -424,6 +439,7 @@
 
     <eClassifiers xsi:type="ecore:EClass" name="Pago">
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="operacionId" lowerBound="1" eType="#//UUID" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="metodo" lowerBound="1" eType="#//MetodoPago" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="monto" lowerBound="1" eType="#//Decimal" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="referencia" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />

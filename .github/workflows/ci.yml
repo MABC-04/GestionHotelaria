@@ -48,6 +48,34 @@ jobs:
       - name: mvn verify (modelo, generador, backend e IT)
         run: ./mvnw -B verify
 
+      - name: Los IT de PostgreSQL se ejecutaron de verdad
+        run: |
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          rutas = sorted(glob.glob("pms-backend/target/failsafe-reports/TEST-*.xml"))
+          if not rutas:
+              print("No hay reportes de failsafe en pms-backend/target/failsafe-reports/: los IT no se ejecutaron.")
+              sys.exit(1)
+
+          ejecutados = 0
+          omitidos = 0
+          for ruta in rutas:
+              raiz = ET.parse(ruta).getroot()
+              ejecutados += int(raiz.get("tests", 0))
+              omitidos += int(raiz.get("skipped", 0))
+
+          print(f"IT ejecutados: {ejecutados}; omitidos: {omitidos}")
+          if ejecutados == 0:
+              print("El total de IT ejecutados es 0: no se verifica RN-01.")
+              sys.exit(1)
+          if omitidos > 0:
+              print(f"Hay {omitidos} IT omitidos: se exige skipped = 0.")
+              sys.exit(1)
+          PY
+
       - name: La matriz de trazabilidad está al día
         run: git diff --exit-code -- pms-docs/trazabilidad.md
 

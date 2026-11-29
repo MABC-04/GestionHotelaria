@@ -2,7 +2,9 @@
 
 PMS de reservas hoteleras con enfoque MDD: metamodelo Ecore + catálogo OCL como
 especificación, esquema PostgreSQL que impide la sobreventa y backend Spring
-Boot. Entrega 1 = Sprints 0–2 (solo `/health`: **no hay API CRUD todavía**).
+Boot. Estado validado: fases 0/A/B y C-00–C-22, incluido el Bloque 6; hay API/UI
+operativa de reservas, estancias, folios, cobros simulados y housekeeping.
+**Fase C sigue abierta** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 
 Documento rector: `pms-reservas-plan-build.md` (§3 modelo, §4 invariantes, §6
 sprints). Requisitos de origen: `analisis_sistema_reservas_hotel.md`. Los
@@ -13,11 +15,12 @@ detalles de verificación viven en `docs/verificacion-s0.md` y las decisiones en
 
 ```powershell
 .\mvnw.cmd -B verify                 # reactor: modelo + generador + backend
-.\mvnw.cmd -B -pl pms-model test      # solo el modelo (10 tests)
+.\mvnw.cmd -B -pl pms-model test      # solo el modelo (21 tests históricos)
 .\mvnw.cmd -B -pl pms-backend verify  # backend + IT (requiere PostgreSQL)
 ```
 
-- Requiere JDK 21+ (se compila con `--release 21`). Comprueba `.\mvnw.cmd -v`;
+- Requiere JDK 21+ (local validado: JDK 23 con `--release 21`; CI: Temurin 21).
+  Comprueba `.\mvnw.cmd -v`;
   si no ve el JDK, define `$env:JAVA_HOME` en la sesión.
 - PowerShell parte los `-D` con punto (`-Dmaven=3.9.9` → fase `.9.9`). Cita el
   argumento completo: `"-Dit.test=SinSolapamientoIT#rechazaSolapamiento"`.
@@ -31,10 +34,11 @@ detalles de verificación viven en `docs/verificacion-s0.md` y las decisiones en
 ## PostgreSQL y pruebas de integración
 
 - Los IT (`*IT.java`) los ejecuta failsafe en `verify`; surefire los excluye. Sin
-  PostgreSQL **se desactivan en silencio**: si no ves `Tests run: 5, Skipped: 0`,
-  RN-01 no está verificado.
+  PostgreSQL **se desactivan en silencio**: comprueba el total esperado y
+  `Skipped: 0` (última regresión aprobada: 50/50).
 - Apunta `PMS_TEST_DB_URL` a la base `postgres`, no a `pms`: cada ejecución crea
-  un esquema `pms_it_<hex>` y lo borra. Usuario/clave por defecto `postgres`.
+  un esquema `pms_it_<hex>` y lo borra. Usuario y clave van en variables de
+  sesión; no se documentan credenciales.
 - V1 ejecuta `CREATE EXTENSION IF NOT EXISTS btree_gist`: el usuario necesita
   permisos de superusuario.
 - La garantía de RN-01 es la restricción `rh_sin_solape` (`EXCLUDE USING gist`,
@@ -54,7 +58,7 @@ Cada invariante existe **dos veces** y debe coincidir:
 1. `pms-model/src/main/resources/model/reservas.ocl` — especificación normativa.
 2. `.../validacion/CatalogoInvariantes.java` — implementación ejecutable.
 
-`CatalogoOclTest` (45 y 45) y `GeneradorTrazabilidad` fallan el build si
+`CatalogoOclTest` (53 y 53) y `GeneradorTrazabilidad` fallan el build si
 divergen. Además:
 
 - `pms-docs/trazabilidad.md` es **generado** en `process-classes`; nunca lo
@@ -62,7 +66,7 @@ divergen. Además:
   regenéralo con `.\mvnw.cmd -pl pms-generator -am process-classes` y commitea el
   `.md` (CI hace `git diff --exit-code`). El generador es determinista a
   propósito (sin timestamps).
-- Los conteos (24 clases, 12 enums, 5 tipos, 45 invariantes) están **asertados**
+- Los conteos (24 clases, 12 enums, 5 tipos, 53 invariantes y 19 permisos) están **asertados**
   en `MetamodeloTest` y `CatalogoOclTest`: actualizarlos es una decisión
   consciente, no un ajuste de test.
 - El fixture versionado `src/test/resources/fixtures/reservas-fixture.xmi`
@@ -94,11 +98,14 @@ npm.cmd ci                    # lockfile en modo CI
 npm.cmd test -- --watch=false # Vitest vía @angular/build:unit-test
 npm.cmd run build             # presupuesto 500 kB warning / 1 MB error
 npm.cmd start                 # proxy /health y /actuator → localhost:8080
+npm.cmd run e2e -- --project=chromium # requiere backend E2E en 18080
 ```
 
 - Builder moderno (`@angular/build:application`), sin Karma: los specs usan
   `TestBed` + `HttpTestingController` con URL relativa `/health`.
 - Los tests de frontend no arrancan el backend; mockean `/health`.
+- Playwright sí usa servicios reales aislados: PostgreSQL `55432`, backend
+  `18080` y Angular `14200`; exige `PMS_E2E_USUARIO`/`PMS_E2E_CLAVE` temporales.
 - El repo fija `cli.analytics: false` en `angular.json`. No lo cambies: si `ng`
   inyecta un UUID de máquina ahí, revierte ese valor antes de commitear.
 
@@ -110,3 +117,12 @@ npm.cmd start                 # proxy /health y /actuator → localhost:8080
 - Repositorio con LF forzado (`.gitattributes`), salvo `*.cmd/*.bat/*.ps1`.
 - No regeneres el Maven Wrapper: la `distributionUrl` se corrigió a mano y
   `mvnw` tiene el bit ejecutable en el índice.
+
+## Perfiles de puertos
+
+- Defaults del proyecto: PostgreSQL `5432/pms`, backend `8080`, frontend `4200`.
+- Perfil local validado: PostgreSQL 16.16 `5434/pms`; PostgreSQL 17 en `5432`
+  pertenece a otros proyectos.
+- Perfil aislado: PostgreSQL `55432`, backend `18080`, frontend `14200`.
+- Configura `PMS_DB_URL`, `PMS_DB_USER`, `PMS_DB_PASSWORD`, `PMS_PORT` y
+  `PMS_JWT_SECRETO` solo en la sesión; no guardes secretos.

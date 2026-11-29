@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import type { Estancia } from './estancia.service';
+
 export interface LineaReserva {
   habitacionId: string;
   numero: string;
@@ -71,6 +73,17 @@ export class ReservaService {
 
   crear(solicitud: CrearReserva): Observable<ReservaDetalle> {
     return this.http.post<ReservaDetalle>('/api/reservas', solicitud);
+  }
+
+  confirmar(id: string): Observable<ReservaDetalle> {
+    return this.http.post<ReservaDetalle>(`/api/reservas/${id}/confirmar`, {});
+  }
+
+  checkIn(
+    id: string,
+    solicitud: { motivoLlegadaAnticipada?: string | null; motivoEstadoHabitacion?: string | null },
+  ): Observable<Estancia> {
+    return this.http.post<Estancia>(`/api/reservas/${id}/check-in`, solicitud);
   }
 
   cancelar(id: string, motivo: string): Observable<Cancelacion> {

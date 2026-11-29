@@ -3,6 +3,50 @@
 Todas las fechas están en ISO 8601. El proyecto sigue un versionado
 `MAJOR.MINOR.PATCH` con hitos por entrega.
 
+## [Sin publicar] — 2026-11-29 — Fase C, avance C-00–C-22
+
+### Añadido
+
+- Ocho invariantes para estancia, folio, cargos y pagos; catálogo total de 53.
+- Migración V5 con `estancia`, `folio`, `cargo` y `pago`, coherencia diferida,
+  saldo serializado, movimientos append-only y auditoría de pagos.
+- Migración V6 con 19 permisos y rol LIMPIEZA, sin usuarios ni credenciales.
+- Pruebas `FaseCModeloTest`, `EstanciaFolioIT` y `ActualizacionV4V6IT`.
+- Confirmación explícita; expiración RN-06 y cancelación RN-05; check-in,
+  estancias, folios, cargos/pagos simulados, check-out, comprobante interno no
+  fiscal y housekeeping.
+- Diez endpoints operativos de C-08–C-13 con idempotencia semántica, control de
+  concurrencia, autorización de excepciones y traducción de conflictos.
+- Rutas Angular de estancias y limpieza, polling de HU-15 cada 3 s y aceptación
+  Playwright en Chromium.
+- Documentación consolidada C-21 y matriz de trazabilidad cerrada en C-22 con
+  estado de Bloque 6/Fase C abierta y evidencia real de C-01–C-20.
+
+### Verificado
+
+- Evidencia histórica consolidada: modelo 21/21, backend unitario 17/17 e
+  integración 50/50 sin omitidos contra PostgreSQL 16.16; reactor completo en
+  `BUILD SUCCESS`.
+- Instalación limpia V1–V6 y actualización V4→V6 con dato sentinela conservado.
+- Trazabilidad regenerada automáticamente con 53 invariantes.
+- Angular 34/34, spec de estancia 4/4, build de producción correcto y E2E 1/1;
+  HU-15 observó housekeeping sin recarga en menos de 5 s.
+
+### Corregido
+
+- Interbloqueo `40P01` en pagos concurrentes: los triggers de saldo bloquean el
+  folio antes del `INSERT`; la carrera termina con un pago y un rechazo `23514`.
+- `SUCIA` queda como postcondición del check-out, no como invariante histórica.
+
+### Pendiente
+
+- Bloque 7 (C-23/C-24) y gate definitivo; Fase C todavía no está completa.
+- Retenciones con TTL y resolución de DEC-04/ADR-004.
+- Facturación fiscal e integraciones externas; los pagos actuales son simulados
+  y el comprobante es exclusivamente interno.
+- Bloqueos, grupos/cupos y fases siguientes. No hay evidencia registrada de una
+  ejecución remota de GitHub Actions para este cierre.
+
 ## [0.1.0] — 2026-11-17 — Entrega 1 (Sprints 0-2)
 
 Primera entrega ejecutable del núcleo de reservas.

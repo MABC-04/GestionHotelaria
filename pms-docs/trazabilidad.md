@@ -1,21 +1,22 @@
 # Matriz de trazabilidad
 
 > Documento **generado automáticamente** por `pms-generator` en la fase `process-classes`. No editar a mano.
-> Regenerar con `./mvnw -pl pms-generator process-classes`.
+> Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.
 
-- **Versión:** 0.1.0-SNAPSHOT (entrega 1, Sprints 0-2)
+- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22)
+- **Estado:** C-01–C-20 implementados; Fase C abierta hasta el gate de Bloque 7 (C-23/C-24)
 - **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)
-- **Especificación:** `reservas.ocl` (45 invariantes en 12 contextos)
-- **Implementación:** `CatalogoInvariantes` (45 validadores Java)
-- **Persistencia:** `V1__inventario.sql` + `V2__datos_iniciales.sql`
+- **Especificación:** `reservas.ocl` (53 invariantes en 15 contextos)
+- **Implementación:** `CatalogoInvariantes` (53 validadores Java)
+- **Persistencia:** migraciones Flyway `V1`–`V6` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`)
 
 ## Resumen de enforcement
 
 | Mecanismo | Invariantes | Cobertura |
 |---|---:|---:|
-| Modelo (validador Java) | 45 | 100 % |
-| Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 18 | 40 % |
-| Prueba automatizada | 2 | 4 % |
+| Modelo (validador Java) | 53 | 100 % |
+| Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 26 | 49 % |
+| Prueba automatizada | 20 | 38 % |
 
 > El invariante OCL **nunca** es el mecanismo de concurrencia. La carrera por la última habitación la resuelve PostgreSQL con `rh_sin_solape` y se demuestra en `SinSolapamientoIT#concurrenciaCienHilos`.
 
@@ -23,6 +24,8 @@
 
 | Regla | Invariantes |
 |---|---:|
+| CU-06 | 3 |
+| CU-12 | 3 |
 | RN-01 | 1 |
 | RN-01b | 1 |
 | RN-02 | 3 |
@@ -30,16 +33,27 @@
 | RN-04 | 5 |
 | RN-05 | 4 |
 | RN-06 | 3 |
-| RN-07 | 2 |
+| RN-07 | 3 |
 | RN-08 | 2 |
 | RN-09 | 2 |
 | RN-10 | 3 |
 | RN-11 | 2 |
-| RN-12 | 2 |
+| RN-12 | 3 |
 | RN-13 | 1 |
 | RN-14 | 2 |
 | RN-15 | 3 |
 | §4.2 (núcleo) | 8 |
+
+## Evidencia implementada de Fase C
+
+| Hitos | Requisitos | Implementación | Pruebas existentes |
+|---|---|---|---|
+| C-01 | RN-06; contrato `Reserva::confirmar` | `ReservaController`, `ReservaService#confirmar` | `ReservaControllerTest`; casos de confirmación de `ReservaIT` |
+| C-02 | RN-05, RN-06 | `ExpiracionReservasJob`; cancelación y expiración en `ReservaService` | `ExpiracionReservasJobTest`; `ReservaIT#expirarEnFronterasEIdempotencia`, `#cancelacionConCargo`, `#cancelacionNoReembolsable` |
+| C-03–C-07 | RN-02, RN-07, RN-12; CU-06, CU-12 | modelo MDD de estancia/folio; Flyway V5–V6; 19 permisos | `FaseCModeloTest`; `EstanciaFolioIT`; `ActualizacionV4V6IT` |
+| C-08–C-13 | CU-05, CU-06, CU-12; RN-02, RN-07, RN-12; HU-14/HU-15 | `EstanciaController`, `EstanciaService`, `FolioController`, `FolioService`, `LimpiezaController`, `LimpiezaService` | `OperacionHotelIT` (check-in/out, folio, idempotencia, concurrencia y housekeeping) |
+| C-14–C-17 | operación UI de C-01 y C-08–C-13 | `reserva-detalle`, `estancias`, `limpieza`; servicios de estancia, folio y limpieza | `reserva-detalle.component.spec.ts`, `estancia-detalle.component.spec.ts`, `limpieza.component.spec.ts`, `operaciones-http.spec.ts` |
+| C-18–C-20 | aceptación operativa; HU-15 | flujo integrado y actualización periódica de housekeeping | `flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts` |
 
 ## Matriz completa
 
@@ -48,8 +62,8 @@
 | RN-01 | `sinSolapamientoEnHabitacion` | `ReservaHabitacion` | ✅ | `rh_sin_solape` (EXCLUDE gist) | `SinSolapamientoIT#rechazaSolapamiento`, `#concurrenciaCienHilos`; `FixtureValidacionTest` |
 | RN-01b | `bloqueoNoSolapaReserva` | `BloqueoHabitacion` | ✅ | — | — |
 | RN-02 | `horasEstandar` | `Propiedad` | ✅ | `propiedad_horas_estandar` | — |
-| RN-02 | `lateCheckOutRequiereAutorizacion` | `Estancia` | ✅ | — | — |
-| RN-02 | `earlyCheckInRequiereAutorizacion` | `Estancia` | ✅ | — | — |
+| RN-02 | `lateCheckOutRequiereAutorizacion` | `Estancia` | ✅ | — | `FaseCModeloTest#fronterasYAutorizacionesRn02`; `OperacionHotelIT#checkOutNormalSaldoPendienteYTardio` |
+| RN-02 | `earlyCheckInRequiereAutorizacion` | `Estancia` | ✅ | — | `FaseCModeloTest#fronterasYAutorizacionesRn02`; `OperacionHotelIT#checkInExcepcionalConEvidenciaY403` |
 | RN-03 | `datosMinimos` | `Reserva` | ✅ | `NOT NULL` + `reserva_fechas` | — |
 | RN-04 | `todasLasNochesTienenPrecio` | `ReservaHabitacion` | ✅ | — | — |
 | RN-04 | `tarifaVigente` | `ReservaHabitacion` | ✅ | — | — |
@@ -57,14 +71,14 @@
 | RN-04 | `estanciaMaximaCumplida` | `ReservaHabitacion` | ✅ | — | — |
 | RN-04 | `cierreDeLlegada` | `ReservaHabitacion` | ✅ | — | — |
 | RN-05 | `flexible` | `PoliticaCancelacion` | ✅ | `politica_flexible` | — |
-| RN-05 | `moderada` | `PoliticaCancelacion` | ✅ | `politica_moderada` | — |
-| RN-05 | `noReembolsable` | `PoliticaCancelacion` | ✅ | `politica_no_reembolsable` | — |
-| RN-05 | `cargoCancelacionConforme` | `Reserva` | ✅ | — | — |
-| RN-06 | `sinGarantiaTieneHoraLimite` | `Reserva` | ✅ | — | — |
-| RN-06 | `expiradaSoloSinGarantia` | `Reserva` | ✅ | — | — |
-| RN-06 | `confirmadaRequiereGarantia` | `Reserva` | ✅ | — | — |
-| RN-07 | `habitacionLista` | `Estancia` | ✅ | — | — |
-| RN-07 | `habitacionNoBloqueada` | `Estancia` | ✅ | — | — |
+| RN-05 | `moderada` | `PoliticaCancelacion` | ✅ | `politica_moderada` | `ReservaIT#cancelacionConCargo` |
+| RN-05 | `noReembolsable` | `PoliticaCancelacion` | ✅ | `politica_no_reembolsable` | `ReservaIT#cancelacionNoReembolsable` |
+| RN-05 | `cargoCancelacionConforme` | `Reserva` | ✅ | — | `ReservaIT#cancelacionConCargo`, `#cancelacionNoReembolsable` |
+| RN-06 | `sinGarantiaTieneHoraLimite` | `Reserva` | ✅ | — | `ReservaIT#sinGarantiaFijaHoraLimite`, `#modificarRecalculaDeadlineSinGarantia` |
+| RN-06 | `expiradaSoloSinGarantia` | `Reserva` | ✅ | — | `ReservaIT#expirarEnFronterasEIdempotencia` |
+| RN-06 | `confirmadaRequiereGarantia` | `Reserva` | ✅ | — | `ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarRechazaPermisoYGarantia` |
+| RN-07 | `habitacionLista` | `Estancia` | ✅ | — | `FaseCModeloTest#habitacionLista`; `OperacionHotelIT#checkInFelizYDuplicadoAtomico`, `#checkInExcepcionalConEvidenciaY403` |
+| RN-07 | `habitacionNoBloqueada` | `Estancia` | ✅ | — | `OperacionHotelIT#checkInNuncaAdmiteHabitacionFueraDeServicio` |
 | RN-08 | `noShowTrasHoraLimite` | `Reserva` | ✅ | — | — |
 | RN-08 | `noShowConCargo` | `Reserva` | ✅ | — | — |
 | RN-09 | `descuentoAprobado` | `Reserva` | ✅ | — | `FixtureValidacionTest` (violación esperada) |
@@ -90,17 +104,29 @@
 | §4.2 | `expiradaNoConsumible` | `RetencionInventario` | ✅ | `retencion_expirada` | — |
 | §4.2 | `totalConsistente` | `Reserva` | ✅ | — | — |
 | §4.2 | `capacidadRespetada` | `ReservaHabitacion` | ✅ | — | — |
+| RN-07 | `habitacionCorrespondeReserva` | `Estancia` | ✅ | `estancia_linea_reserva_fk` (FK compuesta, V5) | `FaseCModeloTest#habitacionCorrespondeReserva`; `EstanciaFolioIT#pertenenciaYUnicidadDeEstancia`; `OperacionHotelIT#checkInPrecondicionesAtomicas` |
+| CU-06 | `estadoEstanciaCoherente` | `Estancia` | ✅ | `ctr_estancia_coherencia` + `ctr_checkout_habitacion_sucia` (transición check-out, V5) | `FaseCModeloTest#estadoEstanciaCoherente`; `EstanciaFolioIT#coherenciaDiferidaActivaYFinal`; `OperacionHotelIT#checkInFelizYDuplicadoAtomico`, `#checkOutNormalSaldoPendienteYTardio` |
+| CU-06 | `saldoFolioConsistente` | `Folio` | ✅ | triggers de saldo con bloqueo de folio (`trg_cargo_actualizar_folio`, `trg_pago_actualizar_folio`, V5) | `FaseCModeloTest#saldoFolioConsistente`; `EstanciaFolioIT#reglasFinancieras`, `#sobrepagoConcurrente`; `OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId` |
+| CU-06 | `estadoFolioConsistente` | `Folio` | ✅ | `folio_estado_ck` + `ctr_folio_coherencia` (V5) | `FaseCModeloTest#estadoFolioConsistente`; `EstanciaFolioIT#coherenciaDiferidaActivaYFinal`, `#reglasFinancieras`; `OperacionHotelIT#checkOutNormalSaldoPendienteYTardio` |
+| CU-12 | `cargoPositivo` | `Cargo` | ✅ | `cargo_monto_positivo_ck` (V5) | `FaseCModeloTest#movimientosPositivos`; `EstanciaFolioIT#reglasFinancieras` |
+| CU-12 | `pagoPositivo` | `Pago` | ✅ | `pago_monto_positivo_ck` (V5) | `FaseCModeloTest#movimientosPositivos`; `EstanciaFolioIT#reglasFinancieras` |
+| RN-12 | `pagoAuditado` | `Pago` | ✅ | `ctr_pago_bitacora` (V5) | `FaseCModeloTest#pagoAuditado`; `EstanciaFolioIT#bitacoraDePagoDiferida`; `OperacionHotelIT#movimientosIdempotentesYAtomicos` |
+| CU-12 | `operacionesIdUnicasPorTipo` | `Folio` | ✅ | `cargo_folio_operacion_uk` + `pago_folio_operacion_uk` (V5) | `FaseCModeloTest#operacionesIdUnicasPorTipo`; `EstanciaFolioIT#idempotenciaEInmutabilidad`; `OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId` |
 
 ## Brechas declaradas
 
 Una brecha no es un olvido: es una decisión de alcance. Las invariantes sin mecanismo en base de datos se validan en el modelo y en el servicio; las que no tienen prueba todavía son deuda técnica registrada para los sprints siguientes.
 
 - **Sin refuerzo en base de datos (27):** `bloqueoNoSolapaReserva`, `lateCheckOutRequiereAutorizacion`, `earlyCheckInRequiereAutorizacion`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `cargoCancelacionConforme`, `sinGarantiaTieneHoraLimite`, `expiradaSoloSinGarantia`, `confirmadaRequiereGarantia`, `habitacionLista`, `habitacionNoBloqueada`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoAprobado`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
-- **Sin prueba automatizada (43):** `bloqueoNoSolapaReserva`, `horasEstandar`, `lateCheckOutRequiereAutorizacion`, `earlyCheckInRequiereAutorizacion`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `moderada`, `noReembolsable`, `cargoCancelacionConforme`, `sinGarantiaTieneHoraLimite`, `expiradaSoloSinGarantia`, `confirmadaRequiereGarantia`, `habitacionLista`, `habitacionNoBloqueada`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `entradaCompleta`, `modificacionesAuditadas`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `consentimientoAntesDeTratar`, `derechoDeSupresion`, `correoValido`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `ttlDiezMinutos`, `expiradaNoConsumible`, `totalConsistente`, `capacidadRespetada`
+- **Sin prueba automatizada (33):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `entradaCompleta`, `modificacionesAuditadas`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `consentimientoAntesDeTratar`, `derechoDeSupresion`, `correoValido`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `ttlDiezMinutos`, `expiradaNoConsumible`, `totalConsistente`, `capacidadRespetada`
 
 ## Contratos que sostienen esta matriz
 
 1. `CatalogoOclTest` — cada invariante del OCL tiene implementación y viceversa.
 2. `FixtureValidacionTest` — el fixture produce exactamente 2 violaciones (`sinSolapamientoEnHabitacion`, `descuentoAprobado`).
-3. `SinSolapamientoIT` — PostgreSQL aplica el esquema y rechaza solapamientos con `SQLState 23P01`, incluso con 100 hilos concurrentes.
-4. `SaludControllerTest` — `/health` responde sin base de datos y reporta su estado.
+3. `FaseCModeloTest` — cubre las autorizaciones reforzadas y las 8 invariantes de estancia, folio, cargos y pagos.
+4. `SinSolapamientoIT` — PostgreSQL aplica el esquema y rechaza solapamientos con `SQLState 23P01`, incluso con 100 hilos concurrentes.
+5. `EstanciaFolioIT` — V1–V6 refuerza coherencia, finanzas, idempotencia y auditoría contra PostgreSQL real.
+6. `ActualizacionV4V6IT` — la actualización V4→V6 conserva datos y permisos operativos.
+7. `ReservaIT` — confirma, expira y cancela con fronteras, idempotencia y concurrencia.
+8. `OperacionHotelIT` — cubre operación hotelera, folio, housekeeping e idempotencia con carreras reales.

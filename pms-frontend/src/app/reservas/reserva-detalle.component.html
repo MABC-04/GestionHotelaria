@@ -3,7 +3,10 @@
 </app-encabezado-pagina>
 
 @if (error(); as mensaje) {
-  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+  <app-aviso tipo="error" aria-live="polite">{{ mensaje }}</app-aviso>
+}
+@if (exito(); as mensaje) {
+  <app-aviso aria-live="polite">{{ mensaje }}</app-aviso>
 }
 
 @if (cargando()) {
@@ -48,7 +51,35 @@
 
   @if (cancelada()) {
     <app-aviso>Reserva cancelada. Cargo aplicado: {{ cargoTexto() }}</app-aviso>
-  } @else if (r.estado !== 'CANCELADA') {
-    <button class="boton accion" type="button" (click)="cancelar()">Cancelar reserva</button>
+  }
+
+  <div class="acciones-reserva">
+    @if (r.estado === 'PENDIENTE' && auth.tienePermiso('RESERVA_CONFIRMAR')) {
+      <button class="boton" type="button" [disabled]="enviando()" (click)="confirmar()">
+        {{ enviando() ? 'Procesando…' : 'Confirmar reserva' }}
+      </button>
+    }
+    @if (r.estado !== 'CANCELADA' && auth.tienePermiso('RESERVA_CANCELAR')) {
+      <button class="boton boton--suave" type="button" [disabled]="enviando()" (click)="cancelar()">Cancelar reserva</button>
+    }
+  </div>
+
+  @if (r.estado === 'CONFIRMADA' && auth.tienePermiso('CHECKIN_REALIZAR')) {
+    <section class="panel checkin">
+      <p class="etiqueta">Llegada</p>
+      <h2>Registrar check-in</h2>
+      <p class="ayuda">Los motivos solo son necesarios cuando corresponda una excepción; el servidor verificará la operación.</p>
+      <div class="motivos">
+        <label class="campo">Motivo de llegada anticipada (opcional)
+          <textarea [value]="motivoLlegadaAnticipada()" (input)="actualizarMotivo('llegada', $event)"></textarea>
+        </label>
+        <label class="campo">Motivo del estado de habitación (opcional)
+          <textarea [value]="motivoEstadoHabitacion()" (input)="actualizarMotivo('habitacion', $event)"></textarea>
+        </label>
+      </div>
+      <button class="boton" type="button" [disabled]="enviando()" (click)="checkIn()">
+        {{ enviando() ? 'Registrando…' : 'Registrar check-in' }}
+      </button>
+    </section>
   }
 }

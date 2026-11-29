@@ -19,6 +19,9 @@ spring:
 pms:
   jwt:
     secreto: ${PMS_JWT_SECRETO:reservas-hoteleras-clave-secreta-de-al-menos-32-caracteres}
+  reservas:
+    expiracion:
+      intervalo-ms: 60000
 
 server:
   port: ${PMS_PORT:8080}

@@ -106,6 +106,44 @@ class MetamodeloTest {
         assertEquals(4, m.enumeracion("MetodoPago").getELiterals().size());
         assertEquals(4, m.enumeracion("TipoDocumento").getELiterals().size());
         assertEquals(3, m.enumeracion("EstadoGrupo").getELiterals().size());
-        assertEquals(15, m.enumeracion("Permiso").getELiterals().size());
+        assertEquals(19, m.enumeracion("Permiso").getELiterals().size());
+        assertEquals("RESERVA_CONFIRMAR", m.literal("Permiso", "RESERVA_CONFIRMAR").getName());
+        assertEquals("ESTANCIA_LEER", m.literal("Permiso", "ESTANCIA_LEER").getName());
+        assertEquals("FOLIO_LEER", m.literal("Permiso", "FOLIO_LEER").getName());
+        assertEquals("ESTANCIA_EXCEPCION_AUTORIZAR",
+                m.literal("Permiso", "ESTANCIA_EXCEPCION_AUTORIZAR").getName());
+    }
+
+    @Test
+    @DisplayName("Folio exige una estancia y Estancia conserva las tres evidencias de autorización")
+    void estructuraDeEstanciaYFolio() {
+        ModeloReservas m = ModeloReservas.vacio();
+
+        assertEquals(1, m.clase("Folio").getEStructuralFeature("estancia").getLowerBound());
+        comprobarGrupoEvidencia(m, "autorizacionSupervisor", "autorizacionSupervisorPor",
+                "autorizacionSupervisorEn", "motivoAutorizacionSupervisor");
+        comprobarGrupoEvidencia(m, "autorizacionHabitacion", "autorizacionHabitacionPor",
+                "autorizacionHabitacionEn", "motivoAutorizacionHabitacion");
+        comprobarGrupoEvidencia(m, "autorizacionSalidaTardia", "autorizacionSalidaTardiaPor",
+                "autorizacionSalidaTardiaEn", "motivoAutorizacionSalidaTardia");
+    }
+
+    @Test
+    @DisplayName("Cargo y Pago exigen operacionId de tipo UUID")
+    void identificadoresDeOperacionObligatorios() {
+        ModeloReservas m = ModeloReservas.vacio();
+        for (String clase : List.of("Cargo", "Pago")) {
+            EStructuralFeature operacionId = m.clase(clase).getEStructuralFeature("operacionId");
+            assertNotNull(operacionId, clase + ".operacionId");
+            assertEquals(1, operacionId.getLowerBound(), clase + ".operacionId lowerBound");
+            assertEquals("UUID", operacionId.getEType().getName(), clase + ".operacionId tipo");
+        }
+    }
+
+    private void comprobarGrupoEvidencia(ModeloReservas m, String bit, String actor, String fecha, String motivo) {
+        for (String nombre : List.of(bit, actor, fecha, motivo)) {
+            assertNotNull(m.clase("Estancia").getEStructuralFeature(nombre), "Estancia." + nombre);
+        }
+        assertEquals(1, m.clase("Estancia").getEStructuralFeature(bit).getLowerBound(), "Estancia." + bit);
     }
 }

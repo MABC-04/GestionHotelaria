@@ -115,6 +115,15 @@ public final class CatalogoInvariantes {
         inv("—", "expiradaNoConsumible", CatalogoInvariantes::expiradaNoConsumible);
         inv("—", "totalConsistente", CatalogoInvariantes::totalConsistente);
         inv("—", "capacidadRespetada", CatalogoInvariantes::capacidadRespetada);
+        // ---------------------------------------------------------------- C-03
+        inv("RN-07", "habitacionCorrespondeReserva", CatalogoInvariantes::habitacionCorrespondeReserva);
+        inv("CU-06", "estadoEstanciaCoherente", CatalogoInvariantes::estadoEstanciaCoherente);
+        inv("CU-06", "saldoFolioConsistente", CatalogoInvariantes::saldoFolioConsistente);
+        inv("CU-06", "estadoFolioConsistente", CatalogoInvariantes::estadoFolioConsistente);
+        inv("CU-12", "cargoPositivo", CatalogoInvariantes::cargoPositivo);
+        inv("CU-12", "pagoPositivo", CatalogoInvariantes::pagoPositivo);
+        inv("RN-12", "pagoAuditado", CatalogoInvariantes::pagoAuditado);
+        inv("CU-12", "operacionesIdUnicasPorTipo", CatalogoInvariantes::operacionesIdUnicasPorTipo);
     }
 
     // ======================================================================
@@ -184,9 +193,13 @@ public final class CatalogoInvariantes {
                 continue;
             }
             LocalTime limite = hora(propiedad, "horaCheckOut");
-            if (limite != null && salidaReal.toLocalTime().isAfter(limite) && !bool(e, "autorizacionSalidaTardia")) {
+            if (limite != null && salidaReal.toLocalTime().isAfter(limite)
+                    && !autorizacionCompleta(e, "autorizacionSalidaTardia",
+                            "autorizacionSalidaTardiaPor", "autorizacionSalidaTardiaEn",
+                            "motivoAutorizacionSalidaTardia")) {
                 r.agregar("RN-02", "lateCheckOutRequiereAutorizacion", e,
-                        "La salida real " + salidaReal.toLocalTime() + " excede la hora estándar sin autorización");
+                        "La salida real " + salidaReal.toLocalTime()
+                                + " excede la hora estándar sin autorización completa");
             }
         }
     }
@@ -199,9 +212,13 @@ public final class CatalogoInvariantes {
                 continue;
             }
             LocalTime estandar = hora(propiedad, "horaCheckIn");
-            if (estandar != null && llegada.toLocalTime().isBefore(estandar) && !bool(e, "autorizacionSupervisor")) {
+            if (estandar != null && llegada.toLocalTime().isBefore(estandar)
+                    && !autorizacionCompleta(e, "autorizacionSupervisor",
+                            "autorizacionSupervisorPor", "autorizacionSupervisorEn",
+                            "motivoAutorizacionSupervisor")) {
                 r.agregar("RN-02", "earlyCheckInRequiereAutorizacion", e,
-                        "La llegada real " + llegada.toLocalTime() + " es anterior a la hora estándar sin autorización");
+                        "La llegada real " + llegada.toLocalTime()
+                                + " es anterior a la hora estándar sin autorización completa");
             }
         }
     }
@@ -452,9 +469,12 @@ public final class CatalogoInvariantes {
             }
             String estado = enumNombre(habitacion, "estadoLimpieza");
             boolean lista = "LIMPIA".equals(estado) || "INSPECCIONADA".equals(estado);
-            if (!lista && !bool(estancia, "autorizacionSupervisor")) {
+            if (!lista && !autorizacionCompleta(estancia, "autorizacionHabitacion",
+                    "autorizacionHabitacionPor", "autorizacionHabitacionEn",
+                    "motivoAutorizacionHabitacion")) {
                 r.agregar("RN-07", "habitacionLista", estancia,
-                        "La habitación " + texto(habitacion, "numero") + " está " + estado + " y sin autorización");
+                        "La habitación " + texto(habitacion, "numero") + " está " + estado
+                                + " y sin autorización completa");
             }
         }
     }
@@ -835,8 +855,179 @@ public final class CatalogoInvariantes {
     }
 
     // ======================================================================
+    // C-03 — Integridad de estancia, folio y movimientos
+    // ======================================================================
+    private static void habitacionCorrespondeReserva(ModeloReservas m, Reporte r) {
+        for (EObject estancia : m.de("Estancia")) {
+            EObject reserva = referencia(estancia, "reserva");
+            EObject habitacion = referencia(estancia, "habitacion");
+            boolean corresponde = reserva != null && habitacion != null
+                    && referencias(reserva, "lineas").stream()
+                            .anyMatch(linea -> referencia(linea, "habitacion") == habitacion);
+            if (!corresponde) {
+                r.agregar("RN-07", "habitacionCorrespondeReserva", estancia,
+                        "La habitación de la estancia no pertenece a ninguna línea de su reserva");
+            }
+        }
+    }
+
+    private static void estadoEstanciaCoherente(ModeloReservas m, Reporte r) {
+        for (EObject estancia : m.de("Estancia")) {
+            EObject reserva = referencia(estancia, "reserva");
+            EObject habitacion = referencia(estancia, "habitacion");
+            EObject folio = referencia(estancia, "folio");
+            LocalDateTime llegada = fechaHora(estancia, "llegadaReal");
+            LocalDateTime salida = fechaHora(estancia, "salidaReal");
+
+            boolean coherente = reserva != null && habitacion != null && folio != null && llegada != null;
+            if (coherente && decimal(folio, "saldo").signum() < 0) {
+                coherente = false;
+            }
+            if (coherente && salida == null) {
+                coherente = "EN_CASA".equals(enumNombre(reserva, "estado"))
+                        && "OCUPADA".equals(enumNombre(habitacion, "estadoLimpieza"))
+                        && "ABIERTO".equals(enumNombre(folio, "estado"));
+            } else if (coherente) {
+                BigDecimal saldo = decimal(folio, "saldo");
+                // SUCIA es una postcondición transaccional del check-out que
+                // PostgreSQL comprueba durante la transición, no un invariante
+                // histórico: la habitación puede avanzar después en su ciclo.
+                coherente = !salida.isBefore(llegada)
+                        && "FINALIZADA".equals(enumNombre(reserva, "estado"))
+                        && (saldo.signum() == 0 && "CERRADO".equals(enumNombre(folio, "estado"))
+                                || saldo.signum() > 0
+                                        && "SALDO_PENDIENTE".equals(enumNombre(folio, "estado")));
+            }
+
+            if (!coherente) {
+                r.agregar("CU-06", "estadoEstanciaCoherente", estancia,
+                        "La estancia no concuerda con el estado de su reserva, habitación y folio");
+            }
+        }
+    }
+
+    private static void saldoFolioConsistente(ModeloReservas m, Reporte r) {
+        for (EObject folio : m.de("Folio")) {
+            BigDecimal cargos = referencias(folio, "cargos").stream()
+                    .map(cargo -> decimal(cargo, "monto"))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal pagos = referencias(folio, "pagos").stream()
+                    .map(pago -> decimal(pago, "monto"))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal esperado = cargos.subtract(pagos);
+            BigDecimal saldo = decimal(folio, "saldo");
+            if (saldo.signum() < 0 || saldo.compareTo(esperado) != 0) {
+                r.agregar("CU-06", "saldoFolioConsistente", folio,
+                        "El saldo (" + saldo + ") debe ser no negativo y coincidir con cargos menos pagos ("
+                                + esperado + ")");
+            }
+        }
+    }
+
+    private static void estadoFolioConsistente(ModeloReservas m, Reporte r) {
+        for (EObject folio : m.de("Folio")) {
+            EObject estancia = referencia(folio, "estancia");
+            LocalDateTime salida = estancia == null ? null : fechaHora(estancia, "salidaReal");
+            BigDecimal saldo = decimal(folio, "saldo");
+            String estado = enumNombre(folio, "estado");
+
+            boolean coherente;
+            if (estancia == null) {
+                coherente = false;
+            } else if (salida == null) {
+                coherente = "ABIERTO".equals(estado);
+            } else {
+                coherente = saldo.signum() == 0 && "CERRADO".equals(estado)
+                        || saldo.signum() > 0 && "SALDO_PENDIENTE".equals(estado);
+            }
+            if (!coherente) {
+                r.agregar("CU-06", "estadoFolioConsistente", folio,
+                        "El estado del folio no corresponde a la salida de la estancia y su saldo");
+            }
+        }
+    }
+
+    private static void cargoPositivo(ModeloReservas m, Reporte r) {
+        for (EObject cargo : m.de("Cargo")) {
+            if (decimal(cargo, "monto").signum() <= 0) {
+                r.agregar("CU-12", "cargoPositivo", cargo, "El monto del cargo debe ser mayor que cero");
+            }
+        }
+    }
+
+    private static void pagoPositivo(ModeloReservas m, Reporte r) {
+        for (EObject pago : m.de("Pago")) {
+            if (decimal(pago, "monto").signum() <= 0) {
+                r.agregar("CU-12", "pagoPositivo", pago, "El monto del pago debe ser mayor que cero");
+            }
+        }
+    }
+
+    private static void pagoAuditado(ModeloReservas m, Reporte r) {
+        for (EObject pago : m.de("Pago")) {
+            boolean auditado = m.de("Bitacora").stream().anyMatch(bitacora ->
+                    "pago".equals(texto(bitacora, "entidad"))
+                            && uuid(bitacora, "entidadId") != null
+                            && uuid(bitacora, "entidadId").equals(uuid(pago, "id"))
+                            && "REGISTRAR".equals(texto(bitacora, "accion"))
+                            && "monto".equals(texto(bitacora, "campo"))
+                            && (texto(bitacora, "valorAnterior") == null
+                                    || texto(bitacora, "valorAnterior").isEmpty())
+                            && valorMonetarioCanonico(texto(bitacora, "valorNuevo"), decimal(pago, "monto")));
+            if (!auditado) {
+                r.agregar("RN-12", "pagoAuditado", pago,
+                        "El pago debe tener una bitácora REGISTRAR con su monto en escala canónica 2");
+            }
+        }
+    }
+
+    private static void operacionesIdUnicasPorTipo(ModeloReservas m, Reporte r) {
+        for (EObject folio : m.de("Folio")) {
+            boolean cargosUnicos = operacionesUnicas(referencias(folio, "cargos"));
+            boolean pagosUnicos = operacionesUnicas(referencias(folio, "pagos"));
+            if (!cargosUnicos || !pagosUnicos) {
+                r.agregar("CU-12", "operacionesIdUnicasPorTipo", folio,
+                        "Los identificadores de operación deben ser únicos dentro de cargos y pagos por separado");
+            }
+        }
+    }
+
+    // ======================================================================
     // Utilidades
     // ======================================================================
+    private static boolean autorizacionCompleta(EObject estancia, String autorizada,
+            String autorizadaPor, String autorizadaEn, String motivo) {
+        String textoMotivo = texto(estancia, motivo);
+        return bool(estancia, autorizada)
+                && referencia(estancia, autorizadaPor) != null
+                && fechaHora(estancia, autorizadaEn) != null
+                && textoMotivo != null
+                && !textoMotivo.isEmpty();
+    }
+
+    private static boolean valorMonetarioCanonico(String valor, BigDecimal esperado) {
+        if (valor == null) {
+            return false;
+        }
+        try {
+            BigDecimal parsed = new BigDecimal(valor);
+            return parsed.scale() == 2 && parsed.compareTo(esperado) == 0;
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+    }
+
+    private static boolean operacionesUnicas(List<EObject> movimientos) {
+        Set<java.util.UUID> vistas = new LinkedHashSet<>();
+        for (EObject movimiento : movimientos) {
+            java.util.UUID operacionId = uuid(movimiento, "operacionId");
+            if (operacionId == null || !vistas.add(operacionId)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean activa(EObject linea) {
         EObject reserva = referencia(linea, "reserva");
         if (reserva == null) {

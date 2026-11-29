@@ -5,7 +5,8 @@ construido con **desarrollo dirigido por modelos**: un metamodelo Ecore, un
 catálogo de invariantes OCL y un esquema PostgreSQL que impide vender dos veces
 la misma habitación.
 
-Este repositorio cubre la **entrega 1 (Sprints 0-2)** del plan
+Este repositorio partió de la **entrega 1 (Sprints 0-2)** y ha avanzado hasta
+el **Bloque 6 de Fase C (C-00–C-22)** del plan
 [`pms-reservas-plan-build.md`](pms-reservas-plan-build.md), derivado del
 [`analisis_sistema_reservas_hotel.md`](analisis_sistema_reservas_hotel.md).
 
@@ -17,18 +18,23 @@ Este repositorio cubre la **entrega 1 (Sprints 0-2)** del plan
 
 | Criterio de done de S0 | Estado |
 |---|:---:|
-| `mvn verify` en verde | ✅ |
+| Último reactor completo registrado | ✅ modelo 21/21, backend 17/17, IT 50/50 (`skipped=0`) |
 | El fixture produce exactamente 2 violaciones | ✅ `FixtureValidacionTest` |
-| El esquema se aplica sin errores en PostgreSQL 16 | ✅ verificado en PostgreSQL 16.16 local y en CI |
+| El esquema V1–V6 se aplica sin errores en PostgreSQL 16 | ✅ verificado en PostgreSQL 16.16 local |
 | `rh_sin_solape` rechaza un insert solapado | ✅ `SinSolapamientoIT` |
 | Endpoint `/health` funcionando | ✅ `SaludControllerTest` |
 | Matriz de trazabilidad generada automáticamente | ✅ `pms-generator` |
 
-Además: 100 hilos → 1 confirmación y 99 `SQLState 23P01`, frontend Angular con
-pantalla de salud, y matriz de trazabilidad regenerada en cada build.
+Además: 100 hilos → 1 confirmación y 99 `SQLState 23P01`; ciclo operativo de
+confirmación, RN-05/RN-06, check-in, estancia, folio, cargos/pagos simulados,
+check-out con comprobante interno no fiscal y housekeeping; frontend Angular y
+aceptación Playwright en Chromium. La matriz conserva 53 invariantes y el
+catálogo 19 permisos. C-00–C-22 y el Bloque 6 están cerrados; **Fase C no está
+completa** antes de C-23/C-24 y el gate definitivo del Bloque 7.
 
-El detalle de cómo se comprueba cada criterio está en
-[`docs/verificacion-s0.md`](docs/verificacion-s0.md).
+El detalle de S0 está en [`docs/verificacion-s0.md`](docs/verificacion-s0.md);
+la consolidación documental más reciente está en
+[`docs/verificacion-fase-c-bloque6.md`](docs/verificacion-fase-c-bloque6.md).
 
 ## Stack
 
@@ -40,7 +46,7 @@ El detalle de cómo se comprueba cada criterio está en
 | Base de datos | PostgreSQL 16 (`btree_gist`, `EXCLUDE`) |
 | Frontend | Angular 22 (standalone) |
 | Build | Maven 3.9 (wrapper incluido) |
-| Pruebas | JUnit 5, MockMvc, Flyway programático |
+| Pruebas | JUnit 5, MockMvc, Flyway programático, Vitest y Playwright Chromium |
 
 ## Estructura
 
@@ -48,7 +54,7 @@ El detalle de cómo se comprueba cada criterio está en
 pms-model/       metamodelo .ecore, catálogo .ocl, fixture .xmi y validador
 pms-generator/   genera pms-docs/trazabilidad.md desde el OCL
 pms-backend/     API Spring Boot, migraciones Flyway, tests de integración
-pms-frontend/    consola Angular (pantalla de salud)
+pms-frontend/    consola Angular de reservas, estancias, folios y limpieza
 pms-docs/        matriz de trazabilidad generada
 docs/adr/        decisiones de arquitectura
 ```
@@ -65,17 +71,21 @@ docs/adr/        decisiones de arquitectura
 winget install --id PostgreSQL.PostgreSQL.16 -e
 ```
 
-Crea la base y el usuario (los valores por defecto del proyecto son
-`postgres/postgres` en `localhost:5432`):
+Crea una base de desarrollo y proporciona las credenciales mediante variables
+de entorno. La aplicación usa por defecto `localhost:5432/pms`; no se recomienda
+versionar ni reutilizar contraseñas de ejemplo.
 
 ```powershell
-& "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U postgres pms
+& "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U <usuario> pms
 ```
 
 > `btree_gist` viaja con PostgreSQL; no hay que instalar nada extra.
 
-> **Nota de verificación:** este repositorio se validó contra PostgreSQL
-> **16.16** real (no solo en CI). Si `winget` falla por falta de elevación,
+> **Perfiles observados, no requisitos:** el desarrollo validado usa PostgreSQL
+> **16.16** en `5434/pms`; una instalación PostgreSQL 17 en `5432` pertenece a
+> otros proyectos y no debe asumirse como base del PMS. Las ejecuciones aisladas
+> usaron PostgreSQL `55432`, backend `18080` y frontend `14200`. Si `winget`
+> falla por falta de elevación,
 > sirven tanto el instalador con UAC como los binarios portables de
 > EnterpriseDB (`postgresql-16.x-windows-x64-binaries.zip` + `initdb`).
 
@@ -85,7 +95,7 @@ Crea la base y el usuario (los valores por defecto del proyecto son
 # compilar modelo, generar trazabilidad, pruebas y verificación
 .\mvnw.cmd verify
 
-# arrancar la API (aplica V1 y V2 automáticamente con Flyway)
+# arrancar la API (aplica V1–V6 automáticamente con Flyway)
 .\mvnw.cmd -pl pms-backend spring-boot:run
 
 # o con el jar ejecutable que produce el build
@@ -94,27 +104,70 @@ java -jar pms-backend\target\pms-backend-0.1.0-SNAPSHOT-ejecutable.jar
 
 Configuración por variables de entorno:
 
-| Variable | Valor por defecto |
+| Variable | Uso |
 |---|---|
-| `PMS_DB_URL` | `jdbc:postgresql://localhost:5432/pms` |
-| `PMS_DB_USER` | `postgres` |
-| `PMS_DB_PASSWORD` | `postgres` |
-| `PMS_PORT` | `8080` |
+| `PMS_DB_URL` | conexión JDBC; default `jdbc:postgresql://localhost:5432/pms` |
+| `PMS_DB_USER` | usuario de base; definir en la sesión |
+| `PMS_DB_PASSWORD` | secreto de base; definir en la sesión |
+| `PMS_PORT` | puerto HTTP; default `8080` |
+| `PMS_JWT_SECRETO` | secreto de firma; definir en la sesión |
+
+Ejemplo portable para el perfil local validado, sin incluir secretos:
+
+```powershell
+$env:JAVA_HOME = '<ruta-a-jdk-21-o-superior>'
+$env:PMS_DB_URL = 'jdbc:postgresql://127.0.0.1:5434/pms'
+$env:PMS_DB_USER = '<usuario>'
+$env:PMS_DB_PASSWORD = '<secreto-solo-en-la-sesion>'
+$env:PMS_JWT_SECRETO = '<secreto-de-al-menos-32-caracteres>'
+.\mvnw.cmd -pl pms-backend spring-boot:run
+```
+
+El cierre local observó JDK 23 compilando a `--release 21`; CI usa Temurin 21.
+Backend y frontend usan normalmente `8080` y `4200`.
 
 Endpoints:
 
 - `GET /health` — sonda de negocio (estado de la aplicación y de la base).
 - `GET /actuator/health` — sonda estándar de Spring Boot.
+- `POST /api/auth/login` — autenticación JWT.
+- `/api/propiedad`, `/api/habitaciones`, `/api/tarifas`,
+  `/api/disponibilidad` y `/api/tablero` — consulta operativa.
+- `/api/reservas` y `POST /api/reservas/{id}/confirmar` — ciclo de reservas,
+  incluida RN-05/RN-06.
+
+Los diez endpoints operativos añadidos en el Bloque 3 son:
+
+| Método y ruta | Uso |
+|---|---|
+| `POST /api/reservas/{id}/check-in` | crea estancia y folio de forma transaccional |
+| `GET /api/estancias` | lista estancias |
+| `GET /api/estancias/{id}` | consulta una estancia |
+| `GET /api/estancias/{id}/folio` | consulta el folio de la estancia |
+| `POST /api/folios/{id}/cargos` | registra un cargo simulado |
+| `POST /api/folios/{id}/pagos` | registra un pago simulado |
+| `POST /api/estancias/{id}/check-out` | finaliza o deja saldo pendiente |
+| `GET /api/folios/{id}/comprobante` | devuelve comprobante interno **no fiscal** |
+| `GET /api/limpieza` | lista tareas de housekeeping |
+| `PATCH /api/habitaciones/{id}/estado-limpieza` | avanza el estado de limpieza |
+
+Los movimientos usan `operacionId`: payload igual devuelve éxito idempotente y
+payload distinto produce conflicto. Locks y restricciones de V1/V5 resuelven
+las carreras; las excepciones de check-in/check-out exigen permiso y evidencia.
 
 ### Pruebas
 
 | Test | Qué demuestra |
 |---|---|
 | `MetamodeloTest` | 24 clases, 12 enums, 5 tipos, referencias y opuestos resueltos |
-| `CatalogoOclTest` | 45 invariantes sin deriva entre OCL y Java |
+| `CatalogoOclTest` | 53 invariantes sin deriva entre OCL y Java |
+| `FaseCModeloTest` | ocho invariantes nuevas y refuerzos RN-02/RN-07 |
 | `FixtureValidacionTest` | exactamente 2 violaciones (memoria y `.xmi`) |
 | `SaludControllerTest` | `/health` responde sin base de datos |
 | `SinSolapamientoIT` | esquema, `rh_sin_solape` y 100 hilos concurrentes |
+| `EstanciaFolioIT` | V1–V6 y garantías SQL de estancia, folio y cobros |
+| `ActualizacionV4V6IT` | actualización V4→V6 sin pérdida del dato sentinela |
+| `OperacionHotelIT` | 9 casos de check-in/out, folio, idempotencia, excepciones y housekeeping |
 
 `SinSolapamientoIT` se omite si no hay PostgreSQL escuchando. Para ejecutarlo
 contra otra instancia:
@@ -131,21 +184,37 @@ toca la base de desarrollo.
 
 ```powershell
 cd pms-frontend
-npm.cmd install
+npm.cmd ci
 npm.cmd start
 ```
 
-Abre `http://localhost:4200`. La pantalla consulta `/health` (proxy de
-desarrollo hacia `http://localhost:8080`).
+Abre `http://localhost:4200`. La pantalla consulta la API mediante el proxy de
+desarrollo hacia `http://localhost:8080`. Rutas: `/`, `/disponibilidad`,
+`/login`, `/reservas`, `/reservas/nueva`, `/reservas/:id`, `/estancias`,
+`/estancias/:id`, `/limpieza` y `/salud`.
+
+La aceptación aislada requiere PostgreSQL en `55432` y un backend ya arrancado
+en `18080`; Playwright levanta Angular en `14200`:
+
+```powershell
+$env:PMS_E2E_USUARIO = '<usuario-temporal>'
+$env:PMS_E2E_CLAVE = '<secreto-solo-en-la-sesion>'
+cd pms-frontend
+npm.cmd run e2e -- --project=chromium
+```
+
+No reutilices el clúster de desarrollo para el E2E. La evidencia aprobada es
+Chromium 1/1; HU-15 observó el cambio de housekeeping sin recarga en menos de
+5 s mediante polling cada 3 s.
 
 ## Modelo y OCL
 
 - `pms-model/src/main/resources/model/reservas.ecore`: 24 clases, 12
-  enumeraciones y 5 tipos de dato (`UUID`, `Decimal`, `EDate`, `EDateTime`,
-  `Hora`).
-- `pms-model/src/main/resources/model/reservas.ocl`: 45 invariantes en Complete
+  enumeraciones, 5 tipos de dato (`UUID`, `Decimal`, `EDate`, `EDateTime`,
+  `Hora`) y 19 permisos.
+- `pms-model/src/main/resources/model/reservas.ocl`: 53 invariantes en Complete
   OCL, agrupadas por regla de negocio (RN-01 a RN-15) y por el núcleo del §4.2.
-- `pms-model/.../CatalogoInvariantes.java`: ejecución de esas 45 reglas.
+- `pms-model/.../CatalogoInvariantes.java`: ejecución de esas 53 reglas.
 
 El motor OCL clásico de Maven Central **no soporta comparaciones sobre
 `EDate`**. La especificación se mantiene en OCL y la ejecución en Java, con un
@@ -157,8 +226,7 @@ test que impide la deriva. La decisión está razonada en
 Se regenera sola en cada build. Manualmente:
 
 ```powershell
-.\mvnw.cmd -pl pms-model install
-.\mvnw.cmd -pl pms-generator process-classes
+.\mvnw.cmd -pl pms-generator -am process-classes
 ```
 
 Resultado: [`pms-docs/trazabilidad.md`](pms-docs/trazabilidad.md).
@@ -168,16 +236,20 @@ Resultado: [`pms-docs/trazabilidad.md`](pms-docs/trazabilidad.md).
 - [ADR-001 — Modelo Ecore dinámico durante el Sprint 0](docs/adr/ADR-001-modelo-ecore-dinamico.md)
 - [ADR-002 — OCL normativo y validadores Java ejecutables](docs/adr/ADR-002-motor-ocl.md)
 - [ADR-003 — PostgreSQL 16 nativo y la restricción `rh_sin_solape`](docs/adr/ADR-003-postgresql-y-exclusion.md)
+- [ADR-004 — Ciclo explícito de reserva pendiente y confirmada](docs/adr/ADR-004-ciclo-pendiente-confirmada.md)
 
 ## Alcance y siguientes pasos
 
-**Incluido (S0-S2):** modelo completo, validación, esquema de inventario,
-reservas, garantías, retenciones y aprobación de descuentos, más la consola de
-salud.
+**Incluido:** S0–S2, fases 0/A/B y C-00–C-22. Están operativos confirmación,
+RN-05/RN-06, estancia, folio, cobros simulados, check-out, comprobante interno,
+housekeeping y sus rutas Angular. Evidencia histórica consolidada, sin
+reejecutarla en C-21/C-22: modelo 21/21, backend 17/17, IT 50/50 sin omitidos,
+Angular 34/34, spec de estancia 4/4, E2E 1/1 y builds previos exitosos.
 
-**Fuera de alcance (S3+):** estancia, folio, cargos y pagos; bloqueos de
-habitación; grupos y cupos; integración con OTAs y pasarela de pago; tape chart
-arrastrable.
+**Pendiente:** Bloque 7 (C-23/C-24) y su gate definitivo; retenciones con TTL y
+resolución de DEC-04/ADR-004; facturación fiscal; integraciones externas
+(OTA/pasarela); bloqueos, grupos/cupos y fases siguientes. Los pagos actuales
+son simulados y el comprobante no tiene validez fiscal.
 
 El detalle de sprints, riesgos y criterios de M2-M4 está en el
 [plan de build](pms-reservas-plan-build.md).

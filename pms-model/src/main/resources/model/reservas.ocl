@@ -85,11 +85,19 @@ context Propiedad inv horasEstandar:
 context Estancia inv lateCheckOutRequiereAutorizacion:
   self.salidaReal->notEmpty() and
   self.salidaReal.toLocalTime() > self.propiedad.horaCheckOut implies
-    self.autorizacionSalidaTardia = true
+    self.autorizacionSalidaTardia = true and
+    self.autorizacionSalidaTardiaPor->notEmpty() and
+    self.autorizacionSalidaTardiaEn->notEmpty() and
+    self.motivoAutorizacionSalidaTardia->notEmpty() and
+    self.motivoAutorizacionSalidaTardia.size() > 0
 
 context Estancia inv earlyCheckInRequiereAutorizacion:
   self.llegadaReal.toLocalTime() < self.propiedad.horaCheckIn implies
-    self.autorizacionSupervisor = true
+    self.autorizacionSupervisor = true and
+    self.autorizacionSupervisorPor->notEmpty() and
+    self.autorizacionSupervisorEn->notEmpty() and
+    self.motivoAutorizacionSupervisor->notEmpty() and
+    self.motivoAutorizacionSupervisor.size() > 0
 
 -- ===========================================================================
 -- RN-03 — Datos mínimos de una reserva
@@ -171,7 +179,11 @@ context Reserva inv confirmadaRequiereGarantia:
 context Estancia inv habitacionLista:
   self.habitacion.estadoLimpieza = EstadoLimpieza::LIMPIA or
   self.habitacion.estadoLimpieza = EstadoLimpieza::INSPECCIONADA or
-  self.autorizacionSupervisor = true
+  (self.autorizacionHabitacion = true and
+   self.autorizacionHabitacionPor->notEmpty() and
+   self.autorizacionHabitacionEn->notEmpty() and
+   self.motivoAutorizacionHabitacion->notEmpty() and
+   self.motivoAutorizacionHabitacion.size() > 0)
 
 context Estancia inv habitacionNoBloqueada:
   self.habitacion.bloqueos->forAll(b |
@@ -317,5 +329,64 @@ context Reserva inv totalConsistente:
 context ReservaHabitacion inv capacidadRespetada:
   self.reserva.adultos <= self.tipoHabitacion.capacidadAdultos * self.reserva.lineas->size() and
   self.reserva.ninos  <= self.tipoHabitacion.capacidadNinos  * self.reserva.lineas->size()
+
+-- ===========================================================================
+-- C-03 — Integridad de estancia, folio y movimientos
+-- ===========================================================================
+
+-- RN-07 — La habitación entregada pertenece a una línea de la reserva.
+context Estancia inv habitacionCorrespondeReserva:
+  self.reserva.lineas->exists(l | l.habitacion = self.habitacion)
+
+-- CU-06 — La estancia refleja conjuntamente reserva, habitación y folio.
+context Estancia inv estadoEstanciaCoherente:
+  self.folio.saldo >= 0 and
+  (self.salidaReal->isEmpty() implies
+    self.reserva.estado = EstadoReserva::EN_CASA and
+    self.habitacion.estadoLimpieza = EstadoLimpieza::OCUPADA and
+    self.folio.estado = EstadoFolio::ABIERTO) and
+  -- SUCIA es una postcondición transaccional del check-out, comprobada por
+  -- PostgreSQL durante la transición, no un invariante histórico: después la
+  -- habitación puede avanzar a EN_LIMPIEZA, LIMPIA, INSPECCIONADA u OCUPADA.
+  (self.salidaReal->notEmpty() implies
+    self.salidaReal >= self.llegadaReal and
+    self.reserva.estado = EstadoReserva::FINALIZADA and
+    ((self.folio.saldo = 0 and self.folio.estado = EstadoFolio::CERRADO) or
+     (self.folio.saldo > 0 and self.folio.estado = EstadoFolio::SALDO_PENDIENTE)))
+
+-- CU-06 — El saldo nunca es negativo y deriva exclusivamente de movimientos.
+context Folio inv saldoFolioConsistente:
+  self.saldo >= 0 and
+  self.saldo =
+    self.cargos->collect(c | c.monto)->sum() -
+    self.pagos->collect(p | p.monto)->sum()
+
+context Folio inv estadoFolioConsistente:
+  (self.estancia.salidaReal->isEmpty() implies self.estado = EstadoFolio::ABIERTO) and
+  (self.estancia.salidaReal->notEmpty() implies
+    ((self.saldo = 0 and self.estado = EstadoFolio::CERRADO) or
+     (self.saldo > 0 and self.estado = EstadoFolio::SALDO_PENDIENTE)))
+
+-- CU-12 — Solo se admiten movimientos monetarios positivos.
+context Cargo inv cargoPositivo:
+  self.monto > 0
+
+context Pago inv pagoPositivo:
+  self.monto > 0
+
+-- RN-12 — La forma canónica monetaria tiene escala 2. La comparación
+-- ejecutable Java parsea valorNuevo y compara BigDecimal numéricamente porque
+-- la biblioteca OCL normativa no permite fijar de forma portable esa escala.
+context Pago inv pagoAuditado:
+  Bitacora.allInstances()->exists(b |
+    b.entidad = 'pago' and b.entidadId = self.id and
+    b.accion = 'REGISTRAR' and b.campo = 'monto' and
+    (b.valorAnterior->isEmpty() or b.valorAnterior.size() = 0) and
+    b.valorNuevo = self.monto.toString())
+
+-- CU-12 — Cargo y pago usan espacios de unicidad separados.
+context Folio inv operacionesIdUnicasPorTipo:
+  self.cargos->isUnique(c | c.operacionId) and
+  self.pagos->isUnique(p | p.operacionId)
 
 endpackage

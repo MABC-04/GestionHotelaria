@@ -140,7 +140,20 @@ class SinSolapamientoIT {
             assertEquals(4, contar(c, "habitacion"), "habitaciones del seed");
             assertEquals(2, contar(c, "tarifa"), "tarifas del seed");
             assertEquals(730, contar(c, "precio_noche"), "precios de 2026 (2 tarifas x 365)");
-            assertEquals(3, contar(c, "flyway_schema_history"), "migraciones V1, V2 y V3");
+            assertEquals(6, contar(c, "flyway_schema_history"), "migraciones V1–V6");
+            assertEquals(2, contarConCondicion(c, """
+                    SELECT count(*) FROM rol
+                     WHERE nombre IN ('GERENTE', 'RECEPCION')
+                       AND 'RESERVA_CONFIRMAR' = ANY (permisos)
+                    """), "V4 asigna RESERVA_CONFIRMAR a los dos roles operativos");
+            assertEquals(1, contarConCondicion(c, """
+                    SELECT count(*)
+                      FROM usuario u JOIN rol r ON r.id = u.rol_id
+                     WHERE u.nombre_usuario = 'sistema_job'
+                       AND NOT u.activo
+                       AND r.nombre = 'SISTEMA'
+                       AND cardinality(r.permisos) = 0
+                    """), "V4 crea un actor SISTEMA inactivo y sin permisos");
         }
     }
 
@@ -250,6 +263,14 @@ class SinSolapamientoIT {
 
     private static long contar(Connection c, String tabla) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM " + tabla);
+                java.sql.ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getLong(1);
+        }
+    }
+
+    private static long contarConCondicion(Connection c, String sql) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql);
                 java.sql.ResultSet rs = ps.executeQuery()) {
             rs.next();
             return rs.getLong(1);

@@ -47,10 +47,10 @@ class CatalogoOclTest {
     }
 
     @Test
-    @DisplayName("El catálogo cubre las 45 invariantes del Sprint 0")
+    @DisplayName("El catálogo cubre estrictamente las 53 invariantes vigentes")
     void tamanoDelCatalogo() throws IOException {
-        assertEquals(45, invariantesDocumentadas().size());
-        assertEquals(45, CatalogoInvariantes.todos().size());
+        assertEquals(53, invariantesDocumentadas().size());
+        assertEquals(53, CatalogoInvariantes.todos().size());
     }
 
     @Test

@@ -1,105 +1,101 @@
 # Memoria del proyecto — estado actual
 
-- **Fecha:** 2026-11-18
-- **Rama:** `master` (4 commits; fases 0, A y B implementadas pendientes de commit)
-- **Alcance:** entrega 1 (Sprints 0–2) + fases 0, A y B de aplicación del plan
-  `pms-reservas-plan-build.md`
+- **Fecha de cierre documental:** 2026-11-29
+- **Rama:** `master`; cierre validado sin crear commit
+- **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B y **Bloques 1–6 de Fase C
+  (C-00–C-22)** de `pms-reservas-plan-build.md`
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
-- **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B terminadas,
-  sigue la Fase C (estancia, folio y cobros).
+- **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B y los
+  Bloques 1–6 y C-00–C-22 están terminados. Siguen C-23/C-24 y el gate
+  definitivo del Bloque 7.
 
 ## En una frase
 
-El núcleo está construido y **verificado contra PostgreSQL 16.16 real**: modelo
-Ecore con 45 invariantes, esquema con `EXCLUDE` que impide el solapamiento,
-prueba de concurrencia como gate de release, `/health` operativo y consola
-Angular. Las fases 0, A y B han construido la capa de aplicación completa de
-S1–S2: `JdbcClient` y DTOs `record`, `@RestControllerAdvice` (`23P01` → `409`),
-inventario, tarifas, disponibilidad, tablero, autenticación JWT con permisos por
-rol y CRUD de reservas con bitácora. El M1 ya se puede **ejercitar desde la UI**:
-la segunda reserva sobre la misma habitación y fechas recibe un `409` visible.
-El frontend fue rediseñado con un sistema visual claro premium.
+El núcleo y los Bloques 1–6 de Fase C están validados: 53 invariantes y 19
+permisos, Flyway V1–V6, confirmación y RN-05/RN-06, check-in/estancias,
+folios/cargos/pagos simulados, check-out con comprobante interno no fiscal,
+housekeeping y UI Angular con aceptación Chromium. PostgreSQL conserva la
+autoridad concurrente. Fase C **no está completa** hasta C-23/C-24 y el gate
+definitivo del Bloque 7.
 
 ## Qué está terminado y con qué evidencia
 
 | Elemento | Estado | Evidencia |
 |---|---|---|
-| Metamodelo `reservas.ecore` (24 clases, 12 enums, 5 tipos) | ✅ | `MetamodeloTest` (4 tests) |
-| Catálogo OCL (45 invariantes) + implementación Java | ✅ | `CatalogoOclTest` (3 tests, sin deriva) |
+| Metamodelo `reservas.ecore` (24 clases, 12 enums, 5 tipos y 19 permisos) | ✅ | `MetamodeloTest` (6 tests) |
+| Catálogo OCL (53 invariantes) + implementación Java | ✅ | `CatalogoOclTest` (3 tests, sin deriva) |
+| Reglas C-03/C-04 de estancia, folio y cobros | ✅ Bloque 2 | `FaseCModeloTest` (9 tests) |
 | Fixture `.xmi` con exactamente 2 violaciones | ✅ | `FixtureValidacionTest` (3 tests) |
 | Esquema `V1` (inventario, reservas, garantías, retenciones, bitácora) | ✅ | aplicado en PG 16.16 |
-| Seed `V2` (4 habitaciones, 2 tarifas, 730 precios, roles, huéspedes) | ✅ | `pms` con 730 filas de `precio_noche` |
-| Migración `V3` (credenciales bcrypt para JWT) | ✅ | `gerente`/`gerente123`, `recepcion`/`recepcion123` |
+| Seed `V2` (4 habitaciones, 2 tarifas, 730 precios, roles, huéspedes) | ✅ | `SinSolapamientoIT#migracionesAplicadas` |
+| Migración `V3` (credenciales bcrypt de demostración para JWT) | ✅ | Flyway V1–V6 desde cero; las cuentas seed no son una recomendación para producción |
+| Migración `V4` (permiso de confirmación y actor técnico) | ✅ | `ReservaIT#permisosConfirmacionYActorSistema` + actualización aislada V1→V4 |
+| Migración `V5` (estancia, folio, cargo y pago) | ✅ Bloque 2 | `EstanciaFolioIT` (9), instalación limpia V1–V6 |
+| Migración `V6` (roles y permisos operativos, sin usuarios) | ✅ Bloque 2 | `EstanciaFolioIT#permisosV6` + `ActualizacionV4V6IT` |
 | `rh_sin_solape` (`EXCLUDE USING gist` + `btree_gist`) | ✅ | `SinSolapamientoIT` 5/5, `SQLState 23P01` |
 | M1 con 100 hilos → 1 confirmación, 99 rechazos | ✅ | `#concurrenciaCienHilos` |
-| `GET /health` (sonda JDBC + nº de migraciones) | ✅ | `SaludControllerTest` + smoke real |
+| `GET /health` (sonda JDBC + nº de migraciones) | ✅ | `SaludControllerTest` + smoke histórico del 2026-11-18 |
 | Fase 0: `GET /api/propiedad` con `JdbcClient` y DTO `record` | ✅ | `PropiedadControllerTest` (2) + `PropiedadIT` (1, PG real) |
 | Manejo global de errores (`23P01` → 409, validación → 400, 404, rango inválido → 400) | ✅ | `GlobalExceptionHandlerTest` (3 tests) |
 | Fase A: `/api/habitaciones`, `/api/tarifas`, `/api/disponibilidad`, `/api/tablero` | ✅ | `DisponibilidadIT` (6, PG real) + 5 tests de contrato |
 | RN-04: noche sin precio se declara, totales `null` | ✅ | `DisponibilidadIT#tipoSinPrecioDeclaraSinPrecio` |
-| Frontend Fase A: tablero como portada y buscador de disponibilidad | ✅ | 8 tests Angular, build 282 kB |
-| Fase B: JWT con permisos por rol y `POST /api/auth/login` | ✅ | `JwtServiceTest` + smoke real (15 permisos de gerente) |
-| Fase B: `/api/reservas` (alta, lista, ficha, modificar, cancelar) | ✅ | `ReservaIT` 7/7 (PG real) + smoke: alta → `409` → cancelación |
+| Frontend Fase A: tablero como portada y buscador de disponibilidad | ✅ | historial validado de Fase A; pruebas actuales incluidas en la suite Angular |
+| Fase B: JWT con permisos por rol y `POST /api/auth/login` | ✅ | `JwtServiceTest` + evidencia histórica de smoke |
+| Fase B: `/api/reservas` (alta, lista, ficha, modificar, cancelar) | ✅ | casos de regresión incluidos en `ReservaIT` 19/19 |
 | RN-09/RN-06/RN-11/RN-12: aprobación, sin garantía y bitácora | ✅ | `ReservaIT` (descuento, hora límite 18:00, bitácora) |
-| Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ | 12 tests Angular, build 303 kB |
-| Matriz de trazabilidad generada (45 filas + brechas) | ✅ | `pms-generator` en `process-classes` |
-| Consola Angular 22 (estados operativo/degradado/sin conexión) | ✅ | 5 tests, build 234 kB |
-| CI (PostgreSQL 16 como servicio + diff de matriz + job Angular) | ✅ escrito | `.github/workflows/ci.yml` (aún no ejecutado en GitHub) |
+| C-00: contrato de confirmación, idempotencia, RN-06 separada del TTL y cancelación restringida | ✅ Bloque 1 | `docs/adr/ADR-004-ciclo-pendiente-confirmada.md` |
+| C-01: `POST /api/reservas/{id}/confirmar`, permiso, lock y bitácora única | ✅ Bloque 1 | `ReservaControllerTest` (3) + `ReservaIT` (garantías, estados, fecha operativa y concurrencia) |
+| C-02: deadline RN-06, expiración por lotes y cancelación RN-05 | ✅ Bloque 1 | `ExpiracionReservasJobTest` + `ReservaIT` (fronteras, idempotencia y cancelación) |
+| C-03/C-04: modelo MDD reforzado de estancia, folio y movimientos | ✅ Bloque 2 | 53 invariantes; modelo 21/21, 0 omitidos |
+| C-05: persistencia transaccional y financiera | ✅ Bloque 2 | `V5__estancia_folio_cobros.sql` + `EstanciaFolioIT` |
+| C-06: 19 permisos y asignación operativa | ✅ Bloque 2 | `V6__roles_permisos_operativos.sql` + `EstanciaFolioIT#permisosV6` |
+| C-07: instalación V1–V6 y actualización V4→V6 | ✅ Bloque 2 | `EstanciaFolioIT#instalacionLimpiaCompleta` + `ActualizacionV4V6IT` |
+| C-08–C-13: operación backend | ✅ Bloque 3 | diez endpoints; `OperacionHotelIT` 9/9 |
+| C-14–C-17: UI operativa | ✅ Bloque 4 | rutas de estancias/limpieza; Angular 34/34 y build previo correcto |
+| C-18–C-20: aceptación y HU-15 | ✅ Bloque 5 | spec de estancia 4/4; Playwright Chromium 1/1; actualización <5 s |
+| C-21: cierre documental | ✅ Bloque 6 | `docs/verificacion-fase-c-bloque6.md` |
+| C-22: trazabilidad | ✅ Bloque 6 | 53 invariantes; evidencia C-01–C-20 y doble generación con SHA-256 idéntico |
+| Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ sin UI C | 8 archivos/12 tests; build producción 303.33 kB |
+| Matriz de trazabilidad generada (53 invariantes) | ✅ regenerada | `pms-generator` en `process-classes`; artefacto determinista |
+| CI (PostgreSQL 16, matriz, Angular y gate de Failsafe) | ✅ escrito | `.github/workflows/ci.yml`; el gate exige reportes, total IT > 0 y `skipped = 0` |
 
-Build de referencia: `.\mvnw.cmd clean verify` → `BUILD SUCCESS` con 10 tests de
-modelo, 13 de backend y 19 de integración (0 omitidos) contra PostgreSQL 16.16.
-Frontend: 12 tests y build de 303 kB.
+Evidencia histórica consolidada del 2026-11-29, no reejecutada en C-21/C-22:
+reactor `BUILD SUCCESS`, modelo 21/21, backend unitario 17/17 e IT 50/50
+(`skipped=0`); Angular 34/34 y build de producción correcto; spec de estancia
+4/4; Playwright Chromium 1/1. Flyway aplicó V1–V6 y se validó V4→V6 con dato
+sentinela. HU-15 observó `INSPECCIONADA` sin recarga manual en menos de 5 s.
 
-## Entorno local en el que se verificó
+## Entorno documentado para la verificación
 
-- JDK 23 compilando con `--release 21`; Maven 3.9.9 vía wrapper del repo.
-- Node 26 / npm 11.6.2; Angular 22 con Vitest (`@angular/build:unit-test`).
-- **PostgreSQL 16.16 portable** (no hay Docker; `winget` pide UAC y quedó
-  pendiente la instalación permanente):
-  - binarios: `%TEMP%\opencode\pg16\pgsql\bin`
-  - datos: `%TEMP%\opencode\pg16\data` (auth `trust`, usuario `postgres`)
-  - arrancar: `& "$env:TEMP\opencode\pg16\pgsql\bin\pg_ctl.exe" -D "$env:TEMP\opencode\pg16\data" -l "$env:TEMP\opencode\pg16\pg.log" start`
-  - parar: `& "$env:TEMP\opencode\pg16\pgsql\bin\pg_ctl.exe" -D "$env:TEMP\opencode\pg16\data" stop`
-- Los IT usan la base `postgres` con esquemas desechables `pms_it_<hex>`. La
-  base `pms` que se daba por creada no existe en este directorio de datos; el
-  smoke se hace con `PMS_DB_URL=jdbc:postgresql://localhost:5432/postgres`
-  (Flyway aplica V1/V2/V3 en `public`).
+- El proyecto requiere JDK 21+ y compila con `--release 21`; Maven se ejecuta
+  mediante el wrapper del repositorio. Las versiones observadas en el cierre
+  anterior fueron JDK 23 y Maven 3.9.9.
+- El frontend permanece en Angular 22 con Vitest (`@angular/build:unit-test`) y
+  Playwright Chromium.
+- Perfil local validado: PostgreSQL 16.16 en `5434/pms`, backend `8080`,
+  frontend `4200`. PostgreSQL 17 en `5432` pertenece a otros proyectos.
+- Perfil aislado: PostgreSQL `55432`, backend `18080`, frontend `14200`. Los IT
+  apuntan a la base administrativa y crean/eliminan esquemas `pms_it_<hex>`.
+- `ActualizacionV4V6IT` creó un esquema desechable en V4, insertó un dato
+  sentinela y migró a V6 sin perderlo. No se tocaron bases existentes.
+- Los detalles portables del clúster aislado y sus restricciones están en
+  `docs/verificacion-fase-c-bloque2.md`; no se versionan rutas ni credenciales
+  locales.
 
 ## Cómo reproducir la verificación
 
 ```powershell
-$env:JAVA_HOME='C:\Program Files\Java\jdk-23'      # o cualquier JDK 21+
-$env:PMS_TEST_DB_URL='jdbc:postgresql://localhost:5432/postgres'
-.\mvnw.cmd -B clean verify
+$env:JAVA_HOME='<ruta-a-jdk-21-o-superior>'
+$env:PMS_TEST_DB_URL='jdbc:postgresql://<host>:<puerto>/postgres'
+$env:PMS_DB_USER='<usuario-pruebas>'
+$env:PMS_DB_PASSWORD='<secreto-en-la-sesion>'
+.\mvnw.cmd -B verify
 
-cd pms-frontend
-npm.cmd ci; npm.cmd test -- --watch=false; npm.cmd run build
 ```
 
-Smoke de la API:
-
-```powershell
-$env:PMS_DB_URL='jdbc:postgresql://localhost:5432/postgres'
-java -jar pms-backend\target\pms-backend-0.1.0-SNAPSHOT-ejecutable.jar
-curl http://localhost:8080/health
-# {"estado":"UP",...,"baseDatos":{"migraciones":3,"estado":"UP"}}
-curl http://localhost:8080/api/propiedad
-# {"nombre":"Hotel Andino","moneda":"USD","zonaHoraria":"America/Guayaquil",
-#  "horaCheckIn":"15:00","horaCheckOut":"12:00","horaLimiteSinGarantia":"18:00",
-#  "fechaOperativa":"2026-01-05"}
-curl "http://localhost:8080/api/disponibilidad?desde=2026-11-20&hasta=2026-11-23"
-# 4 habitaciones libres: dobles 348.00 USD (300 + 48 imp.), suites 522.00
-curl "http://localhost:8080/api/tablero?fecha=2026-11-20"
-# {"habitacionesTotales":4,"ocupadas":0,"libres":4,"porcentajeOcupacion":0.0,...}
-curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" `
-  -d '{"nombreUsuario":"gerente","clave":"gerente123"}'
-# token JWT con 15 permisos del rol GERENTE
-curl -X POST http://localhost:8080/api/reservas -H "Authorization: Bearer <token>" `
-  -H "Content-Type: application/json" `
-  -d '{"habitacionId":"00000000-0000-0000-0000-000000000201","fechaEntrada":"2026-11-20","fechaSalida":"2026-11-23","titularId":"00000000-0000-0000-0000-000000000601","adultos":2,"ninos":0,"descuentoPorcentaje":0,"tipoGarantia":"TARJETA"}'
-# 201: código de 8 caracteres y total 348.00; un segundo intento → 409
-```
+C-21/C-22 no reejecutan suites ni builds: consolidan la evidencia aprobada y
+regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 
 ## Mapa de artefactos
 
@@ -107,10 +103,10 @@ curl -X POST http://localhost:8080/api/reservas -H "Authorization: Bearer <token
 |---|---|
 | `pms-model` | `.ecore`, `.ocl` (especificación), `CatalogoInvariantes` (ejecución), `FactoryReservas`, `V`, fixture `.xmi` |
 | `pms-generator` | `GeneradorTrazabilidad` → `pms-docs/trazabilidad.md`; falla si OCL y Java divergen |
-| `pms-backend` | Spring Boot 3.5.3, Flyway `V1`/`V2`/`V3`; controladores de salud, propiedad, inventario, disponibilidad, tablero, reservas y auth; `JdbcClient`, `GlobalExceptionHandler`, JWT; 4 IT |
-| `pms-frontend` | Angular 22 standalone rediseñado: `ui/` compartido, tablero, disponibilidad, salud, login y reservas (lista/alta/ficha); JWT con interceptor y guard; proxy `/health`, `/actuator`, `/api` → 8080 |
-| `pms-docs` | matriz de trazabilidad generada |
-| `docs/` | `verificacion-s0.md` y ADR-001/002/003 |
+| `pms-backend` | Spring Boot 3.5.3, Flyway V1–V6; salud, inventario, reservas/auth y diez endpoints operativos de estancia, folio y housekeeping |
+| `pms-frontend` | Angular 22 standalone: tablero, disponibilidad, salud, login, reservas, estancias y limpieza; JWT, polling HU-15 y Playwright |
+| `pms-docs` | matriz generada de 53 invariantes |
+| `docs/` | verificaciones de S0 y Fase C; ADR-001/002/003/004 |
 
 ## Decisiones vigentes
 
@@ -119,42 +115,64 @@ curl -X POST http://localhost:8080/api/reservas -H "Authorization: Bearer <token
   clásico de Maven Central no compara `EDate` ni tiene `daysBetween`).
 - **ADR-003:** PostgreSQL 16 nativo y `rh_sin_solape` como mecanismo real de
   concurrencia; OCL nunca decide la carrera.
+- **ADR-004:** confirmación explícita e idempotente, garantía autorizada, RN-06
+  separada del TTL, expiración en zona de propiedad y cancelación limitada a
+  `PENDIENTE`/`CONFIRMADA`. La falta de retención es una excepción temporal.
+- **C-03–C-13:** `Folio.estancia` es obligatorio 1:1; las tres excepciones de
+  estancia tienen actor, fecha y motivo separados; `Cargo`/`Pago` requieren
+  `operacionId`. `SUCIA` es postcondición transaccional del check-out, no una
+  condición histórica permanente. El backend aplica esas reglas de forma
+  transaccional y resuelve idempotencia por payload.
 - La entrega 1 se limitó a S0 completo (modelo + OCL + esqueleto backend) más el
   esquema y la garantía de S1–S2. La Fase 0 añadió acceso con `JdbcClient`, DTOs
   `record`, prefijo `/api` y manejo global de errores; la Fase A añadió
-  inventario, disponibilidad y tablero, sin JPA; la Fase B añadió JWT, `V3`, reservas y rediseño claro premium.
+  inventario, disponibilidad y tablero, sin JPA; la Fase B añadió JWT, `V3`,
+  reservas y rediseño claro premium. Los Bloques 1–2 añadieron confirmación,
+  modelo y V4–V6; el Bloque 3 añadió la API operativa; el 4 la UI; el 5 la
+  aceptación Chromium y HU-15; el 6 cierra documentación y trazabilidad.
 
 ## Deuda y brechas conocidas
 
-- **API incompleta solo en operación avanzada:** están S1 y S2 (disponibilidad,
-  reservas, JWT y pantallas); faltan estancia/folio/cobros (S3) y operación (S6/S7).
-- La matriz declara 2/45 invariantes con prueba automatizada y 18/45 con
-  refuerzo en base de datos; el resto se valida en modelo/servicio.
-- Tablas de estancia, folio, cargo, pago, bloqueos y grupos: modeladas, no
-  persistidas (S3/S7).
-- Los IT se desactivan en silencio sin PostgreSQL: hay que mirar
-  `Tests run: 19, Skipped: 0` para afirmar que M1 propiedad, disponibilidad y
-  reservas están verificados.
-- Instalación permanente de PostgreSQL pendiente (requiere UAC); hoy se usa la
-  copia portable en `%TEMP%`.
+- **Fase C parcial:** C-00–C-22 y el Bloque 6 están cerrados. Faltan C-23/C-24
+  y el gate definitivo del Bloque 7.
+- **Desviación temporal aprobada:** la confirmación no crea ni exige retención.
+  La retención con TTL de DEC-04/CU-02 sigue fuera y debe cerrarse antes de
+  considerar completo ese flujo.
+- La matriz generada contiene 53 invariantes. Los ocho nuevos tienen cobertura
+  focalizada en `FaseCModeloTest`; las garantías SQL correspondientes se prueban
+  en `EstanciaFolioIT`.
+- Estancia, folio, cargo y pago ya están persistidos por V5. Bloqueos y grupos
+  siguen solo modelados (S7).
+- PostgreSQL rechaza la repetición de `(folio_id, operacion_id)` por tipo; el
+  backend devuelve éxito para payload igual y `409` para payload diferente.
+- Los IT se desactivan en silencio sin PostgreSQL. Localmente hay que comprobar
+  los XML de Failsafe; CI incorpora un gate que falla sin reportes, con total 0
+  o con algún omitido. La última evidencia aprobada es 50/50, `skipped = 0`.
+- El workflow de CI está escrito, incluido el nuevo gate, pero no hay evidencia
+  aportada de una ejecución en GitHub.
+- No hubo smoke HTTP real nuevo.
 - La `distributionUrl` del wrapper y el bit ejecutable de `mvnw` se corrigieron a
   mano: no regenerar el wrapper.
-- El CI está escrito pero **no se ha ejecutado en GitHub** (repo local, sin
-  remoto).
+- Las cuentas de demostración sembradas por V3 no deben reutilizarse como
+  configuración segura ni como credenciales de producción.
 
 ## Siguientes fases del desarrollo
 
 ### Qué se ve hoy en la aplicación
 
-Las fases 0, A y B están implementadas: la portada es el tablero de operación,
-hay disponibilidad con buscador, ficha y alta de reservas desde el botón
-"Reservar", login JWT y la sonda de salud en `/salud`. El backend expone
-`/health`, `/api/auth/login`, `/api/propiedad`, `/api/habitaciones`,
-`/api/tarifas`, `/api/disponibilidad`, `/api/tablero` y `/api/reservas`.
+Las fases 0, A y B y los Bloques 1–6 de C están implementados: la portada es el
+tablero de operación, hay disponibilidad con buscador, ficha y alta de reservas
+desde el botón "Reservar", login JWT y la sonda de salud en `/salud`. El backend
+expone `/health`, `/api/auth/login`, `/api/propiedad`, `/api/habitaciones`,
+`/api/tarifas`, `/api/disponibilidad`, `/api/tablero`, `/api/reservas` y
+`POST /api/reservas/{id}/confirmar`; C-08–C-13 añaden diez endpoints para
+check-in, estancias, folios, cargos/pagos, check-out, comprobante y limpieza.
 El M1 se puede **ejercitar desde la interfaz**: el segundo intento sobre la
-misma habitación y fechas muestra un `409`.
+misma habitación y fechas muestra un `409`. La UI incorpora confirmación,
+check-in/out, estancias, folio, cobros simulados y housekeeping.
 
-El orden que sigue es **C**, y después D en paralelo con el trabajo transversal.
+El siguiente trabajo es el **Bloque 7 (C-23/C-24)**; D y el trabajo transversal
+continúan después conforme al plan.
 
 ### Fase 0 — Fundaciones de aplicación (sin UI) ✅ terminada el 2026-11-18
 
@@ -256,16 +274,76 @@ HTTP 409, disponibilidad 3 habitaciones y cancelación con cargo. Frontend
 rediseñado (claro premium, componentes `ui/` compartidos, rutas de reservas y
 login), 12 tests y build de 303 kB. Migración `V3` añadida; V1/V2 intactas.
 
-### Fase C — S3: estancia, folio y cobros
+### Fase C — Bloque 1 (C-00/C-01/C-02) ✅ terminado el 2026-11-29
 
-- Check-in/check-out, cambios de estado de habitación y autorización de
-  supervisor (RN-07: solo `LIMPIA`/`INSPECCIONADA`), late check-out (RN-02).
-- Persistir las tablas ya modeladas: `estancia`, `folio`, `cargo`, `pago`
-  (pago simulado; sin pasarela).
-- UI: acciones de check-in/out desde la ficha de reserva y folio con cargos.
+- **C-00:** ADR-004 fija confirmación explícita, garantía autorizada,
+  idempotencia, separación RN-06/TTL y cancelación solo desde `PENDIENTE` o
+  `CONFIRMADA`. El enum suma `RESERVA_CONFIRMAR` (16 permisos).
+- **C-01:** `POST /api/reservas/{id}/confirmar`, sin body, realiza
+  `PENDIENTE → CONFIRMADA` con lock y auditoría; una `CONFIRMADA` responde `200`
+  sin duplicar bitácora. `SIN_GARANTIA`, otros estados y una entrada anterior a
+  la fecha operativa responden `409`.
+- **C-02:** el deadline `SIN_GARANTIA` combina fecha de entrada y hora/zona de
+  propiedad y se recalcula al modificar. Un job por minuto procesa lotes con
+  `FOR UPDATE SKIP LOCKED`, actor `SISTEMA`, transición `EXPIRADA` y auditoría
+  idempotente. RN-05 cobra el total en `NO_REEMBOLSABLE` y conserva umbral local
+  y cargo de primera noche para las demás políticas.
+- **V4:** amplía el `CHECK`, asigna `RESERVA_CONFIRMAR` a GERENTE/RECEPCION y
+  crea el actor técnico `SISTEMA` inactivo, sin permisos ni credencial
+  utilizable, exclusivamente para la FK de bitácora.
 
-**Terminado cuando:** el ciclo reserva → check-in → cargos → check-out se
-completa desde la interfaz y el folio cuadra con el total de la reserva.
+**Evidencia:** `ReservaControllerTest`, `ExpiracionReservasJobTest` y
+`ReservaIT` 19/19; detalle reproducible en
+`docs/verificacion-fase-c-bloque1.md`.
+
+**No incluido en este bloque:** retenciones con TTL, C-03–C-24, check-in/
+check-out, cambios de estado de habitación, estancia, folio, cargos, pagos, UI
+de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
+
+### Fase C — Bloque 2 (C-03–C-07) ✅ terminado el 2026-11-29
+
+- **C-03/C-04:** el metamodelo conserva 24 clases, 12 enums y 5 tipos, amplía
+  permisos de 16 a 19 e invariantes de 45 a 53. `Folio.estancia` es obligatorio
+  1:1; las tres autorizaciones son independientes y auditables; `Cargo` y `Pago`
+  exigen `operacionId`. RN-02 y RN-07 quedan reforzadas.
+- **C-05/V5:** crea `estancia`, `folio`, `cargo` y `pago` con pertenencia por FK
+  compuesta, unicidades, checks, triggers diferibles, saldo serializado,
+  movimientos append-only, bitácora de pago e idempotencia SQL separada por
+  tipo. La habitación `SUCIA` se exige al confirmar el check-out, sin congelar
+  ese estado para toda la historia.
+- **C-06/V6:** el catálogo suma `ESTANCIA_LEER`, `FOLIO_LEER` y
+  `ESTANCIA_EXCEPCION_AUTORIZAR`. GERENTE recibe los tres; RECEPCION dispone de
+  lectura y `FOLIO_MODIFICAR`; LIMPIEZA solo de
+  `HABITACION_ESTADO_CAMBIAR`; SISTEMA conserva cero. No se crean usuarios ni
+  credenciales.
+- **C-07:** instalación limpia V1–V6 y actualización V4→V6 con dato sentinela
+  conservado; modelo 21/21, backend unitario 17/17 e IT 41/41, sin omitidos.
+  RN-01 con 100 hilos permanece preservada.
+
+**Evidencia:** `docs/verificacion-fase-c-bloque2.md`,
+`FaseCModeloTest`, `EstanciaFolioIT` y `ActualizacionV4V6IT`.
+
+### Fase C — Bloques 3–6 (C-08–C-22) ✅ terminados el 2026-11-29
+
+- **C-08–C-13:** diez endpoints transaccionales para check-in/out, consultas de
+  estancia/folio, cargos/pagos simulados, comprobante interno y housekeeping.
+  La idempotencia compara contenido: mismo `operacionId` y payload devuelve
+  éxito; payload diferente, `409`. `OperacionHotelIT` validó 9/9.
+- **C-14–C-17:** rutas Angular de confirmación, estancias, folio, cobros,
+  check-out y limpieza; 34/34 pruebas y build previo correcto.
+- **C-18–C-20:** Playwright Chromium 1/1 y spec de estancia 4/4. HU-15 actualiza
+  housekeeping cada 3 s, sin solapamiento, y mostró el cambio en menos de 5 s.
+- **C-21:** documentación consolidada.
+- **C-22:** matriz de 53 invariantes regenerada de forma determinista con estado
+  de Bloque 6/Fase C abierta y evidencia real de C-01–C-20.
+
+### Fase C — Bloque 7 (C-23/C-24) pendiente
+
+- Ejecutar y evaluar el gate definitivo sin reutilizar las cifras históricas
+  como si fueran una corrida nueva.
+- No declarar Fase C completa antes de ese cierre.
+- La retención con TTL y DEC-04/ADR-004 permanecen como brecha explícita; también
+  quedan fuera facturación fiscal e integraciones externas.
 
 ### Fase D — S6/S7: operación
 
@@ -278,15 +356,16 @@ completa desde la interfaz y el folio cuadra con el total de la reserva.
 
 ### Trabajo transversal (desde el inicio de la fase B)
 
-- **Autenticación y permisos:** `rol`/`usuario` ya existen con permisos en BD;
-  falta sesión y autorización por permiso (`DESCUENTO_APROBAR`,
-  `EXCEPCION_CIERRE`, etc.). Varias invariantes dependen del rol, no del dato.
-- **Cobertura de invariantes:** hoy 2/45 con prueba automatizada. Objetivo ≥ 60 %
-  al cerrar B (todas las de reserva) y 100 % al cerrar C; la matriz lo refleja
-  sola.
-- **CI real:** crear remoto en GitHub y ejecutar el workflow (hoy escrito pero
-  nunca ejecutado).
-- **Migraciones:** todo cambio de esquema entra como `V3__...` en adelante.
+- **Autenticación y permisos:** JWT y autorización por permiso ya existen;
+  C-01 añade `RESERVA_CONFIRMAR`, C-06 completa 19 permisos y C-08–C-13 los
+  aplican a la operación.
+- **Cobertura de invariantes:** el catálogo tiene 53 y los ocho añadidos en este
+  bloque cuentan con pruebas focalizadas. La matriz generada declara por
+  separado cobertura y brechas; el gate final sigue pendiente.
+- **CI real:** ejecutar el workflow en GitHub; hoy está escrito y el backend
+  comprueba explícitamente que Failsafe produjo IT no omitidos.
+- **Migraciones:** V1–V6 son historia inmutable; todo cambio nuevo entra como
+  V7 o posterior.
 
 ### Decisiones resueltas antes de la Fase 0 (2026-11-18)
 
@@ -303,12 +382,109 @@ completa desde la interfaz y el folio cuadra con el total de la reserva.
 - Colisiones de `codigo_confirmacion` (8 caracteres) bajo carga: reintentar.
 - Escribir directo en `reserva_habitacion` sin pasar por el trigger de
   `estado_activo` deja líneas activas fantasma.
-- Cancelar una reserva `EN_CASA` con cargo: definir si se permite y con qué
-  permiso antes de implementarlo.
+- La cancelación de `EN_CASA` y estados posteriores está prohibida por el
+  contrato actual; cualquier cambio exige una decisión sucesora.
+- Los movimientos concurrentes de un folio deben conservar el orden de locks de
+  V5; operaciones multi-folio deberán bloquear por UUID estable.
+- La restricción `UNIQUE` de `operacion_id` no compara payloads. No presentar su
+  rechazo SQL como idempotencia HTTP completa.
 - Los IT se desactivan en silencio sin PostgreSQL: revisar `Skipped: 0`.
 
 
-## Bitácora de la última sesión
+## Bitácora de cierres
+
+### Cierre del Bloque 6 de Fase C — 2026-11-29
+
+- Cerrados C-21/C-22 y el Bloque 6; C-23/C-24 permanecen pendientes.
+- README, AGENTS, memoria, changelog y guías reflejan el ciclo operativo, sus
+  diez endpoints, rutas Angular, entornos y límites no fiscales.
+- Se conserva ADR-004: la retención TTL y DEC-04 siguen abiertas; no hubo una
+  nueva decisión arquitectónica que justificara otro ADR.
+- Evidencia histórica consolidada, no reejecutada: modelo 21/21, backend 17/17,
+  IT 50/50 sin omitidos, Angular 34/34, estancia 4/4, E2E Chromium 1/1 y builds
+  previos exitosos. El gate final corresponde al Bloque 7.
+- C-22 regeneró dos veces la matriz de 53 invariantes con JDK 23 y ambas
+  ejecuciones terminaron en `BUILD SUCCESS`; el SHA-256 idéntico fue
+  `93623B41D9F8102D8F1007E0F8BDABA25AF7767E5AFF4C5F7D632F01E5066E03`.
+  No se editó el Markdown generado a mano.
+
+### Cierre del Bloque 5 de Fase C — 2026-11-29
+
+- En ese cierre quedaron C-18–C-20 cerrados; C-21 y Bloque 6 aún no se habían
+  iniciado.
+- C-18/C-19 reutilizaron 34 pruebas Angular y 50 IT PostgreSQL; la auditoría no
+  detectó brechas críticas que justificaran duplicar pruebas unitarias o IT.
+- Incorporada una aceptación Playwright con Chromium para el flujo hotelero
+  integral sobre PostgreSQL aislado, backend 18080 y frontend 14200.
+- Corregida HU-15: el detalle de estancia de recepción actualiza cada tres
+  segundos, sin solicitudes simultáneas y liberando recursos al destruirse.
+- Resultado final: E2E 1/1 y spec afectado 4/4, sin fallos ni omitidos. La vista
+  de recepción observó `INSPECCIONADA` sin recarga manual en menos de 5 s.
+- Usuario, contraseña, base y procesos E2E fueron temporales y eliminados; los
+  servicios habituales 8080/4200 permanecen activos y 5434 no fue modificado.
+
+### Cierre del Bloque 4 de Fase C — 2026-11-29
+
+- Cerrados C-14–C-17; C-18 y Bloque 5 permanecen sin iniciar.
+- Implementados contratos tipados, confirmación/check-in, estancias, folio,
+  cargos/pagos, check-out, comprobante interno y housekeeping con polling.
+- Angular pasó 34/34 pruebas; build de producción correcto, bundle inicial de
+  315.99 kB. No se ejecutaron pruebas backend ni E2E en este bloque.
+- PostgreSQL 16.16 quedó en V6; backend y frontend responden HTTP 200 en 8080 y
+  4200. El proxy de Angular hacia `/health` también responde 200.
+- Servicios activos: backend PID 20252 y Angular PID 19272. Sin cambios fuera
+  del frontend y este registro de memoria.
+
+### Cierre del Bloque 3 de Fase C — 2026-11-29
+
+- Cerrados C-08–C-13; C-14 en adelante permanece sin iniciar.
+- Implementados check-in/out, consultas de estancia y folio, cargos/pagos con
+  idempotencia semántica, comprobante interno y housekeeping sobre V5/V6.
+- Se corrigieron el rechazo absoluto de habitaciones fuera de servicio y la
+  traducción de restricciones financieras `23514` a conflicto de dominio.
+- `OperacionHotelIT` pasó 9/9. Reactor consolidado: modelo 21/21, backend
+  unitario 17/17 e IT 50/50, sin fallos, errores ni omitidos; `BUILD SUCCESS`.
+- Sin cambios en migraciones, modelo, frontend, dependencias, rama o historial
+  Git. No se ejecutaron Angular ni C-14+.
+
+### Cierre del Bloque 2 de Fase C — 2026-11-29
+
+- Cerrados documentalmente C-03–C-07, y solo ese bloque, sobre evidencia
+  aprobada por QA. C-08–C-24 y la Fase C completa siguen pendientes.
+- El modelo quedó en 24 clases, 12 enums, 5 tipos, 19 permisos y 53 invariantes;
+  el fixture histórico conserva exactamente dos violaciones.
+- V5 añadió estancia, folio, cargo y pago; V6 añadió permisos y el rol LIMPIEZA
+  sin usuarios ni credenciales. V1–V4 permanecieron intactas.
+- La instalación limpia V1–V6 y la actualización V4→V6 con dato sentinela se
+  validaron contra PostgreSQL 16.16 aislado.
+- Reactor completo en `BUILD SUCCESS`: modelo 21/21, backend unitario 17/17 e
+  IT 41/41, sin fallos, errores ni omitidos. RN-01 con 100 hilos se preservó.
+- C-07 detectó y corrigió un interbloqueo `40P01`: los triggers de saldo pasaron
+  a `BEFORE INSERT`; la carrera validada termina con un pago aceptado y otro
+  rechazado con `23514`. También se corrigió `SUCIA` para que sea postcondición
+  del check-out y no invariante histórica.
+- El generador terminó en `BUILD SUCCESS` y regeneró de forma automática la
+  trazabilidad de 53 invariantes. No se editó el artefacto generado a mano.
+- Angular no se volvió a ejecutar ni modificar; se conserva como última
+  evidencia válida 12/12 y build de 303.33 kB. No hubo smoke REST nuevo.
+
+### Cierre del Bloque 1 de Fase C — 2026-11-29
+
+- Cerrados documentalmente C-00/C-01/C-02, y solo ese bloque, sobre la evidencia
+  aprobada por QA.
+- Reactor completo en `BUILD SUCCESS`: modelo 10/10, backend unitario 17/17 e
+  IT 31/31, sin fallos, errores ni omitidos, contra PostgreSQL 16.16 aislado.
+- Confirmados V1–V4 desde cero y la actualización V1→V2→V3→V4 en `pms_upgrade`;
+  GERENTE/RECEPCION recibieron `RESERVA_CONFIRMAR`, SISTEMA no, y `sistema_job`
+  quedó inactivo con rol de cardinalidad 0. La base temporal se eliminó.
+- Angular pasó 8 archivos/12 tests y el build de producción. El código de salida
+  1 observado en PowerShell se debió únicamente a un aviso npm por `stderr`;
+  los logs de test y build registraron éxito.
+- Regeneración de trazabilidad en `BUILD SUCCESS` (45 invariantes), sin deriva
+  de `pms-docs/trazabilidad.md`; `git diff --check` limpio.
+- No se ejecutó un smoke HTTP real nuevo.
+
+### Cierre de fases 0/A/B — 2026-11-18
 
 - Verificado el esquema y la concurrencia en PostgreSQL 16.16 real (antes solo
   había evidencia condicional).

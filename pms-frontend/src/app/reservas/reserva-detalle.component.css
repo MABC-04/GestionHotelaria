@@ -15,6 +15,33 @@
   margin-top: 18px;
 }
 
+.acciones-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.checkin {
+  margin-top: 18px;
+}
+
+.checkin h2 {
+  margin: 6px 0;
+  font-family: var(--serif);
+}
+
+.ayuda {
+  color: var(--tenue);
+}
+
+.motivos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+
 app-tarjeta-dato {
   display: block;
 }

@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { AuthService } from '../auth.service';
+import { mensajeErrorApi } from '../error-api';
 import { ReservaDetalle, ReservaService } from '../reserva.service';
 import { AvisoComponent, EncabezadoPaginaComponent, EstadoVacioComponent, TarjetaDatoComponent } from '../ui/ui';
 
@@ -12,7 +14,9 @@ import { AvisoComponent, EncabezadoPaginaComponent, EstadoVacioComponent, Tarjet
 })
 export class ReservaDetalleComponent implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly servicio = inject(ReservaService);
+  readonly auth = inject(AuthService);
 
   readonly id = this.ruta.snapshot.paramMap.get('id') ?? '';
   readonly reserva = signal<ReservaDetalle | null>(null);
@@ -20,19 +24,24 @@ export class ReservaDetalleComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly cancelada = signal(false);
   readonly cargo = signal<number | null>(null);
+  readonly enviando = signal(false);
+  readonly exito = signal<string | null>(null);
+  readonly motivoLlegadaAnticipada = signal('');
+  readonly motivoEstadoHabitacion = signal('');
 
   ngOnInit(): void {
     this.cargar();
   }
 
   cargar(): void {
+    this.cargando.set(true);
     this.servicio.obtener(this.id).subscribe({
       next: (respuesta) => {
         this.reserva.set(respuesta);
         this.cargando.set(false);
       },
-      error: () => {
-        this.error.set('No se pudo cargar la ficha de la reserva.');
+      error: (error) => {
+        this.error.set(mensajeErrorApi(error, 'No se pudo cargar la ficha de la reserva.'));
         this.cargando.set(false);
       },
     });
@@ -43,17 +52,71 @@ export class ReservaDetalleComponent implements OnInit {
   }
 
   cancelar(): void {
+    if (this.enviando()) return;
     const motivo = window.prompt('Motivo de la cancelación', 'Cambio de planes');
     if (motivo === null) return;
+    this.enviando.set(true);
     this.servicio.cancelar(this.id, motivo).subscribe({
       next: (respuesta) => {
         this.cancelada.set(true);
         this.cargo.set(respuesta.cargo);
+        this.enviando.set(false);
         this.cargar();
       },
-      error: (fallo: { error?: { mensaje?: string } }) => {
-        this.error.set(fallo?.error?.mensaje ?? 'No se pudo cancelar la reserva.');
+      error: (error) => {
+        this.error.set(mensajeErrorApi(error, 'No se pudo cancelar la reserva.'));
+        this.enviando.set(false);
       },
     });
+  }
+
+  confirmar(): void {
+    if (this.enviando()) return;
+    this.iniciarEnvio();
+    this.servicio.confirmar(this.id).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.exito.set('Reserva confirmada.');
+        this.cargar();
+      },
+      error: (error) => {
+        this.error.set(mensajeErrorApi(error, 'No se pudo confirmar la reserva.'));
+        this.enviando.set(false);
+      },
+    });
+  }
+
+  checkIn(): void {
+    if (this.enviando()) return;
+    this.iniciarEnvio();
+    this.servicio.checkIn(this.id, {
+      motivoLlegadaAnticipada: this.opcional(this.motivoLlegadaAnticipada()),
+      motivoEstadoHabitacion: this.opcional(this.motivoEstadoHabitacion()),
+    }).subscribe({
+      next: (estancia) => {
+        this.enviando.set(false);
+        this.cargar();
+        void this.router.navigate(['/estancias', estancia.id], { queryParams: { creada: 'check-in' } });
+      },
+      error: (error) => {
+        this.error.set(mensajeErrorApi(error, 'No se pudo registrar el check-in.'));
+        this.enviando.set(false);
+      },
+    });
+  }
+
+  actualizarMotivo(tipo: 'llegada' | 'habitacion', evento: Event): void {
+    const valor = (evento.target as HTMLTextAreaElement).value;
+    (tipo === 'llegada' ? this.motivoLlegadaAnticipada : this.motivoEstadoHabitacion).set(valor);
+  }
+
+  private iniciarEnvio(): void {
+    this.enviando.set(true);
+    this.error.set(null);
+    this.exito.set(null);
+  }
+
+  private opcional(valor: string): string | null {
+    return valor.trim() || null;
   }
 }

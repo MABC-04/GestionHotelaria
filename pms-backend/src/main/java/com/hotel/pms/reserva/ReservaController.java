@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hotel.pms.seguridad.UsuarioAutenticado;
+import com.hotel.pms.estancia.CheckInRequest;
+import com.hotel.pms.estancia.EstanciaDto;
+import com.hotel.pms.estancia.EstanciaService;
 
 import jakarta.validation.Valid;
 
@@ -27,9 +31,17 @@ import jakarta.validation.Valid;
 public class ReservaController {
 
     private final ReservaService servicio;
+    private final EstanciaService estancias;
 
-    public ReservaController(ReservaService servicio) {
+    @Autowired
+    public ReservaController(ReservaService servicio, EstanciaService estancias) {
         this.servicio = servicio;
+        this.estancias = estancias;
+    }
+
+    /** Compatibilidad con consumidores que construyen el controlador manualmente. */
+    public ReservaController(ReservaService servicio) {
+        this(servicio, null);
     }
 
     @PostMapping
@@ -67,5 +79,22 @@ public class ReservaController {
             @Valid @RequestBody CancelarReservaRequest solicitud,
             @AuthenticationPrincipal UsuarioAutenticado usuario) {
         return servicio.cancelar(id, solicitud, usuario);
+    }
+
+    @PostMapping("/{id}/confirmar")
+    public ReservaDetalleDto confirmar(
+            @PathVariable("id") UUID id,
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return servicio.confirmar(id, usuario);
+    }
+
+    @PostMapping("/{id}/check-in")
+    public ResponseEntity<EstanciaDto> checkIn(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody(required = false) CheckInRequest solicitud,
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        EstanciaDto estancia = estancias.checkIn(id,
+                solicitud == null ? new CheckInRequest(null, null) : solicitud, usuario);
+        return ResponseEntity.status(HttpStatus.CREATED).body(estancia);
     }
 }

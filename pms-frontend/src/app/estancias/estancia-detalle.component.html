@@ -1,0 +1,115 @@
+<app-encabezado-pagina etiqueta="Operación" titulo="Detalle de estancia" subtitulo="Folio y salida">
+  <a class="boton boton--suave" routerLink="/estancias">Volver al listado</a>
+</app-encabezado-pagina>
+
+<div aria-live="polite">
+  @if (error(); as mensaje) { <app-aviso tipo="error">{{ mensaje }}</app-aviso> }
+  @if (exito(); as mensaje) { <app-aviso>{{ mensaje }}</app-aviso> }
+</div>
+
+@if (cargando() && !estancia()) {
+  <app-estado-vacio mensaje="Consultando la estancia…" />
+} @else if (estancia(); as e) {
+  <div class="rejilla">
+    <app-tarjeta-dato etiqueta="Reserva" [valor]="e.reserva.codigoConfirmacion" [pie]="e.reserva.estado" />
+    <app-tarjeta-dato etiqueta="Habitación" [valor]="e.habitacion.numero" [pie]="e.habitacion.estadoLimpieza" />
+    <app-tarjeta-dato etiqueta="Folio" [valor]="e.estadoFolio" [pie]="e.folioId" />
+    <app-tarjeta-dato etiqueta="Saldo" [valor]="e.saldo.toFixed(2)" pie="Valor informado por el servidor" />
+  </div>
+
+  <section class="panel seccion">
+    <h2>Movimientos del folio</h2>
+    <div class="totales" aria-label="Totales visuales calculados">
+      <span>Cargos: <strong>{{ totalCargos().toFixed(2) }}</strong></span>
+      <span>Pagos: <strong>{{ totalPagos().toFixed(2) }}</strong></span>
+    </div>
+    @if (e.movimientos.length === 0) {
+      <app-estado-vacio mensaje="El folio no tiene movimientos." />
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Método</th><th>Monto</th></tr></thead>
+          <tbody>
+            @for (movimiento of e.movimientos; track movimiento.id) {
+              <tr>
+                <td>{{ movimiento.fecha }}</td>
+                <td>{{ movimiento.tipo }}</td>
+                <td>{{ movimiento.concepto ?? movimiento.referencia ?? '—' }}</td>
+                <td>{{ movimiento.metodo ?? '—' }}</td>
+                <td>{{ movimiento.monto.toFixed(2) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (auth.tienePermiso('FOLIO_MODIFICAR') && !e.salidaReal) {
+    <div class="formularios">
+      <form class="panel" (submit)="$event.preventDefault(); registrarCargo()">
+        <h2>Registrar cargo</h2>
+        <label class="campo">Concepto
+          <input required [value]="conceptoCargo()" (input)="actualizar(conceptoCargo, $event)" autocomplete="off" />
+        </label>
+        <label class="campo">Monto
+          <input required type="number" min="0.01" step="0.01" [value]="montoCargo()"
+            (input)="actualizar(montoCargo, $event)" />
+        </label>
+        <button class="boton" type="submit"
+          [disabled]="enviando() || !conceptoCargo().trim() || !(+montoCargo() > 0)">Registrar cargo</button>
+      </form>
+
+      <form class="panel" (submit)="$event.preventDefault(); registrarPago()">
+        <h2>Registrar pago</h2>
+        <label class="campo">Método
+          <select [value]="metodoPago()" (change)="actualizar(metodoPago, $event)">
+            <option value="EFECTIVO">Efectivo</option><option value="TARJETA">Tarjeta</option>
+            <option value="TRANSFERENCIA">Transferencia</option><option value="DEPOSITO">Depósito</option>
+          </select>
+        </label>
+        <label class="campo">Monto
+          <input required type="number" min="0.01" step="0.01" [value]="montoPago()"
+            (input)="actualizar(montoPago, $event)" />
+        </label>
+        <label class="campo">Referencia (opcional)
+          <input [value]="referenciaPago()" (input)="actualizar(referenciaPago, $event)"
+            autocomplete="off" aria-describedby="ayuda-referencia" />
+        </label>
+        <small id="ayuda-referencia">No introduzcas el número completo de tarjeta ni códigos de seguridad.</small>
+        <button class="boton" type="submit" [disabled]="enviando() || !(+montoPago() > 0)">Registrar pago</button>
+      </form>
+    </div>
+  }
+
+  @if (auth.tienePermiso('CHECKOUT_REALIZAR') && !e.salidaReal) {
+    <section class="panel seccion">
+      <h2>Check-out</h2>
+      @if (auth.tienePermiso('ESTANCIA_EXCEPCION_AUTORIZAR')) {
+        <div class="formularios">
+          <label class="campo">Motivo de salida tardía (opcional)
+            <textarea [value]="motivoSalidaTardia()" (input)="actualizar(motivoSalidaTardia, $event)"></textarea>
+          </label>
+          <label class="campo">Motivo de saldo pendiente (opcional)
+            <textarea [value]="motivoSaldoPendiente()" (input)="actualizar(motivoSaldoPendiente, $event)"></textarea>
+          </label>
+        </div>
+      }
+      <button class="boton" type="button" [disabled]="enviando()" (click)="checkOut()">
+        {{ enviando() ? 'Registrando…' : 'Registrar check-out' }}
+      </button>
+    </section>
+  } @else if (e.salidaReal && auth.tienePermiso('FOLIO_LEER')) {
+    <button class="boton boton--suave seccion" type="button" (click)="verComprobante()">Ver comprobante interno</button>
+  }
+
+  @if (comprobante(); as c) {
+    <section class="panel comprobante" aria-label="Comprobante interno">
+      <p class="etiqueta">Comprobante interno · {{ c.fiscal ? 'Fiscal' : 'No fiscal' }}</p>
+      <h2>Estancia {{ c.codigoReserva }}</h2>
+      <p>Habitación {{ c.habitacion }} · Estado {{ c.estado }} · Saldo {{ c.saldo.toFixed(2) }}</p>
+      <p>{{ c.leyenda }}</p>
+      <button class="boton boton--suave no-imprimir" type="button" (click)="imprimir()">Imprimir</button>
+    </section>
+  }
+}

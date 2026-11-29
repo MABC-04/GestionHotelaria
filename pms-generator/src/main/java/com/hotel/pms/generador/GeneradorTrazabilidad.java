@@ -26,8 +26,8 @@ import com.hotel.pms.modelo.validacion.Invariante;
  * <p>El generador falla el build si ambos artefactos divergen, de modo que la
  * matriz publicada nunca describe un estado que el código no tenga. Las
  * columnas de base de datos y de prueba se declaran aquí porque son decisiones
- * de implementación (no derivables del OCL) y se contrastan con
- * {@code V1__inventario.sql}.</p>
+ * de implementación (no derivables del OCL) y se contrastan con las
+ * migraciones {@code V1}–{@code V6}.</p>
  */
 public final class GeneradorTrazabilidad {
 
@@ -53,13 +53,97 @@ public final class GeneradorTrazabilidad {
             Map.entry("fechasCoherentes", "`reserva_fechas`"),
             Map.entry("codigoConfirmacionUnico", "`codigo_confirmacion` UNIQUE"),
             Map.entry("ttlDiezMinutos", "`retencion_ttl`"),
-            Map.entry("expiradaNoConsumible", "`retencion_expirada`"));
+            Map.entry("expiradaNoConsumible", "`retencion_expirada`"),
+            Map.entry("habitacionCorrespondeReserva", "`estancia_linea_reserva_fk` (FK compuesta, V5)"),
+            Map.entry("estadoEstanciaCoherente",
+                    "`ctr_estancia_coherencia` + `ctr_checkout_habitacion_sucia` (transición check-out, V5)"),
+            Map.entry("saldoFolioConsistente",
+                    "triggers de saldo con bloqueo de folio (`trg_cargo_actualizar_folio`, `trg_pago_actualizar_folio`, V5)"),
+            Map.entry("estadoFolioConsistente", "`folio_estado_ck` + `ctr_folio_coherencia` (V5)"),
+            Map.entry("cargoPositivo", "`cargo_monto_positivo_ck` (V5)"),
+            Map.entry("pagoPositivo", "`pago_monto_positivo_ck` (V5)"),
+            Map.entry("pagoAuditado", "`ctr_pago_bitacora` (V5)"),
+            Map.entry("operacionesIdUnicasPorTipo",
+                    "`cargo_folio_operacion_uk` + `pago_folio_operacion_uk` (V5)"));
 
     /** Prueba que demuestra cada invariante (si existe). */
     private static final Map<String, String> PRUEBAS = Map.ofEntries(
             Map.entry("sinSolapamientoEnHabitacion",
                     "`SinSolapamientoIT#rechazaSolapamiento`, `#concurrenciaCienHilos`; `FixtureValidacionTest`"),
-            Map.entry("descuentoAprobado", "`FixtureValidacionTest` (violación esperada)"));
+            Map.entry("descuentoAprobado", "`FixtureValidacionTest` (violación esperada)"),
+            Map.entry("moderada", "`ReservaIT#cancelacionConCargo`"),
+            Map.entry("noReembolsable", "`ReservaIT#cancelacionNoReembolsable`"),
+            Map.entry("cargoCancelacionConforme",
+                    "`ReservaIT#cancelacionConCargo`, `#cancelacionNoReembolsable`"),
+            Map.entry("sinGarantiaTieneHoraLimite",
+                    "`ReservaIT#sinGarantiaFijaHoraLimite`, `#modificarRecalculaDeadlineSinGarantia`"),
+            Map.entry("expiradaSoloSinGarantia", "`ReservaIT#expirarEnFronterasEIdempotencia`"),
+            Map.entry("confirmadaRequiereGarantia",
+                    "`ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarRechazaPermisoYGarantia`"),
+            Map.entry("earlyCheckInRequiereAutorizacion",
+                    "`FaseCModeloTest#fronterasYAutorizacionesRn02`; "
+                            + "`OperacionHotelIT#checkInExcepcionalConEvidenciaY403`"),
+            Map.entry("lateCheckOutRequiereAutorizacion",
+                    "`FaseCModeloTest#fronterasYAutorizacionesRn02`; "
+                            + "`OperacionHotelIT#checkOutNormalSaldoPendienteYTardio`"),
+            Map.entry("habitacionLista",
+                    "`FaseCModeloTest#habitacionLista`; "
+                            + "`OperacionHotelIT#checkInFelizYDuplicadoAtomico`, "
+                            + "`#checkInExcepcionalConEvidenciaY403`"),
+            Map.entry("habitacionNoBloqueada",
+                    "`OperacionHotelIT#checkInNuncaAdmiteHabitacionFueraDeServicio`"),
+            Map.entry("habitacionCorrespondeReserva",
+                    "`FaseCModeloTest#habitacionCorrespondeReserva`; "
+                            + "`EstanciaFolioIT#pertenenciaYUnicidadDeEstancia`; "
+                            + "`OperacionHotelIT#checkInPrecondicionesAtomicas`"),
+            Map.entry("estadoEstanciaCoherente",
+                    "`FaseCModeloTest#estadoEstanciaCoherente`; "
+                            + "`EstanciaFolioIT#coherenciaDiferidaActivaYFinal`; "
+                            + "`OperacionHotelIT#checkInFelizYDuplicadoAtomico`, "
+                            + "`#checkOutNormalSaldoPendienteYTardio`"),
+            Map.entry("saldoFolioConsistente",
+                    "`FaseCModeloTest#saldoFolioConsistente`; "
+                            + "`EstanciaFolioIT#reglasFinancieras`, `#sobrepagoConcurrente`; "
+                            + "`OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId`"),
+            Map.entry("estadoFolioConsistente",
+                    "`FaseCModeloTest#estadoFolioConsistente`; "
+                            + "`EstanciaFolioIT#coherenciaDiferidaActivaYFinal`, `#reglasFinancieras`; "
+                            + "`OperacionHotelIT#checkOutNormalSaldoPendienteYTardio`"),
+            Map.entry("cargoPositivo",
+                    "`FaseCModeloTest#movimientosPositivos`; `EstanciaFolioIT#reglasFinancieras`"),
+            Map.entry("pagoPositivo",
+                    "`FaseCModeloTest#movimientosPositivos`; `EstanciaFolioIT#reglasFinancieras`"),
+            Map.entry("pagoAuditado",
+                    "`FaseCModeloTest#pagoAuditado`; `EstanciaFolioIT#bitacoraDePagoDiferida`; "
+                            + "`OperacionHotelIT#movimientosIdempotentesYAtomicos`"),
+            Map.entry("operacionesIdUnicasPorTipo",
+                    "`FaseCModeloTest#operacionesIdUnicasPorTipo`; "
+                            + "`EstanciaFolioIT#idempotenciaEInmutabilidad`; "
+                            + "`OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId`"));
+
+    /** Evidencia transversal implementada; no sustituye la cobertura por invariante. */
+    private static final List<EvidenciaFaseC> EVIDENCIA_FASE_C = List.of(
+            new EvidenciaFaseC("C-01", "RN-06; contrato `Reserva::confirmar`",
+                    "`ReservaController`, `ReservaService#confirmar`",
+                    "`ReservaControllerTest`; casos de confirmación de `ReservaIT`"),
+            new EvidenciaFaseC("C-02", "RN-05, RN-06",
+                    "`ExpiracionReservasJob`; cancelación y expiración en `ReservaService`",
+                    "`ExpiracionReservasJobTest`; `ReservaIT#expirarEnFronterasEIdempotencia`, "
+                            + "`#cancelacionConCargo`, `#cancelacionNoReembolsable`"),
+            new EvidenciaFaseC("C-03–C-07", "RN-02, RN-07, RN-12; CU-06, CU-12",
+                    "modelo MDD de estancia/folio; Flyway V5–V6; 19 permisos",
+                    "`FaseCModeloTest`; `EstanciaFolioIT`; `ActualizacionV4V6IT`"),
+            new EvidenciaFaseC("C-08–C-13", "CU-05, CU-06, CU-12; RN-02, RN-07, RN-12; HU-14/HU-15",
+                    "`EstanciaController`, `EstanciaService`, `FolioController`, `FolioService`, "
+                            + "`LimpiezaController`, `LimpiezaService`",
+                    "`OperacionHotelIT` (check-in/out, folio, idempotencia, concurrencia y housekeeping)"),
+            new EvidenciaFaseC("C-14–C-17", "operación UI de C-01 y C-08–C-13",
+                    "`reserva-detalle`, `estancias`, `limpieza`; servicios de estancia, folio y limpieza",
+                    "`reserva-detalle.component.spec.ts`, `estancia-detalle.component.spec.ts`, "
+                            + "`limpieza.component.spec.ts`, `operaciones-http.spec.ts`"),
+            new EvidenciaFaseC("C-18–C-20", "aceptación operativa; HU-15",
+                    "flujo integrado y actualización periódica de housekeeping",
+                    "`flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts`"));
 
     private GeneradorTrazabilidad() {
     }
@@ -126,16 +210,19 @@ public final class GeneradorTrazabilidad {
         sb.append("# Matriz de trazabilidad\n\n");
         sb.append("> Documento **generado automáticamente** por `pms-generator` en la fase ")
                 .append("`process-classes`. No editar a mano.\n")
-                .append("> Regenerar con `./mvnw -pl pms-generator process-classes`.\n\n");
+                .append("> Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.\n\n");
 
-        sb.append("- **Versión:** 0.1.0-SNAPSHOT (entrega 1, Sprints 0-2)\n");
+        sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22)\n");
+        sb.append("- **Estado:** C-01–C-20 implementados; Fase C abierta hasta el gate de Bloque 7 "
+                + "(C-23/C-24)\n");
         sb.append("- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)\n");
         sb.append("- **Especificación:** `reservas.ocl` (")
                 .append(contextos.size()).append(" invariantes en ")
                 .append(new LinkedHashSet<>(contextos.values()).size()).append(" contextos)\n");
         sb.append("- **Implementación:** `CatalogoInvariantes` (")
                 .append(catalogo.size()).append(" validadores Java)\n");
-        sb.append("- **Persistencia:** `V1__inventario.sql` + `V2__datos_iniciales.sql`\n\n");
+        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V6`"
+                + " (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`)\n\n");
 
         sb.append("## Resumen de enforcement\n\n");
         sb.append("| Mecanismo | Invariantes | Cobertura |\n|---|---:|---:|\n");
@@ -154,6 +241,16 @@ public final class GeneradorTrazabilidad {
         porRegla.forEach((regla, total) ->
                 sb.append("| ").append(regla.equals("—") ? "§4.2 (núcleo)" : regla)
                         .append(" | ").append(total).append(" |\n"));
+        sb.append('\n');
+
+        sb.append("## Evidencia implementada de Fase C\n\n");
+        sb.append("| Hitos | Requisitos | Implementación | Pruebas existentes |\n");
+        sb.append("|---|---|---|---|\n");
+        EVIDENCIA_FASE_C.forEach(evidencia ->
+                sb.append("| ").append(evidencia.hitos())
+                        .append(" | ").append(evidencia.requisitos())
+                        .append(" | ").append(evidencia.implementacion())
+                        .append(" | ").append(evidencia.pruebas()).append(" |\n"));
         sb.append('\n');
 
         sb.append("## Matriz completa\n\n");
@@ -194,10 +291,22 @@ public final class GeneradorTrazabilidad {
         sb.append("1. `CatalogoOclTest` — cada invariante del OCL tiene implementación y viceversa.\n");
         sb.append("2. `FixtureValidacionTest` — el fixture produce exactamente 2 violaciones ")
                 .append("(`sinSolapamientoEnHabitacion`, `descuentoAprobado`).\n");
-        sb.append("3. `SinSolapamientoIT` — PostgreSQL aplica el esquema y rechaza solapamientos ")
+        sb.append("3. `FaseCModeloTest` — cubre las autorizaciones reforzadas y las 8 invariantes ")
+                .append("de estancia, folio, cargos y pagos.\n");
+        sb.append("4. `SinSolapamientoIT` — PostgreSQL aplica el esquema y rechaza solapamientos ")
                 .append("con `SQLState 23P01`, incluso con 100 hilos concurrentes.\n");
-        sb.append("4. `SaludControllerTest` — `/health` responde sin base de datos y reporta su estado.\n");
+        sb.append("5. `EstanciaFolioIT` — V1–V6 refuerza coherencia, finanzas, idempotencia ")
+                .append("y auditoría contra PostgreSQL real.\n");
+        sb.append("6. `ActualizacionV4V6IT` — la actualización V4→V6 conserva datos y permisos ")
+                .append("operativos.\n");
+        sb.append("7. `ReservaIT` — confirma, expira y cancela con fronteras, idempotencia y concurrencia.\n");
+        sb.append("8. `OperacionHotelIT` — cubre operación hotelera, folio, housekeeping e idempotencia ")
+                .append("con carreras reales.\n");
         return sb.toString();
+    }
+
+    private record EvidenciaFaseC(
+            String hitos, String requisitos, String implementacion, String pruebas) {
     }
 
     private static String porcentaje(long parte, long total) {

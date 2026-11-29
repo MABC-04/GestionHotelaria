@@ -61,6 +61,18 @@ public class GlobalExceptionHandler {
                 .body(new ErrorApi("CONFLICTO_SOLAPAMIENTO", ex.getMessage(), Map.of()));
     }
 
+    @ExceptionHandler(ConflictoEstadoReservaException.class)
+    ResponseEntity<ErrorApi> conflictoEstadoReserva(ConflictoEstadoReservaException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorApi("CONFLICTO_ESTADO_RESERVA", ex.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(ConflictoOperacionException.class)
+    ResponseEntity<ErrorApi> conflictoOperacion(ConflictoOperacionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorApi("CONFLICTO_OPERACION", ex.getMessage(), Map.of()));
+    }
+
     @ExceptionHandler(ReglaNegocioException.class)
     ResponseEntity<ErrorApi> reglaNegocio(ReglaNegocioException ex) {
         return ResponseEntity.badRequest()
