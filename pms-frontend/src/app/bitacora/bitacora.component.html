@@ -1,0 +1,64 @@
+<app-encabezado-pagina
+  etiqueta="S4 · Auditoría"
+  titulo="Bitácora"
+  subtitulo="Registro de cambios de entidades, con usuario, acción y valores."
+/>
+
+<section class="panel">
+  <form class="filtros" (submit)="consultar(); $event.preventDefault()">
+    <label class="campo">
+      <span>Entidad</span>
+      <input type="text" [value]="entidad()" (input)="cambiarEntidad($event)" placeholder="Ej.: reserva" />
+    </label>
+    <label class="campo">
+      <span>Desde</span>
+      <input type="date" [value]="desde()" (input)="cambiarDesde($event)" />
+    </label>
+    <label class="campo">
+      <span>Hasta</span>
+      <input type="date" [value]="hasta()" (input)="cambiarHasta($event)" />
+    </label>
+    <label class="campo">
+      <span>Límite</span>
+      <input type="number" min="1" [value]="limite()" (input)="cambiarLimite($event)" />
+    </label>
+    <button class="boton" type="submit" [disabled]="cargando()">
+      {{ cargando() ? 'Consultando…' : 'Filtrar' }}
+    </button>
+  </form>
+</section>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+@if (cargando()) {
+  <app-estado-vacio mensaje="Consultando la bitácora…" />
+} @else {
+  <section class="panel tabla-panel">
+    <p class="etiqueta">Entradas registradas</p>
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th>
+          <th>Campo</th><th>Anterior</th><th>Nuevo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entrada of entradas(); track entrada.id) {
+          <tr>
+            <td>{{ formatearFecha(entrada.fecha) }}</td>
+            <td>{{ entrada.usuario }}</td>
+            <td>{{ entrada.accion }}</td>
+            <td>{{ entrada.entidad }} · {{ entrada.entidadId }}</td>
+            <td>{{ valor(entrada.campo) }}</td>
+            <td>{{ valor(entrada.valorAnterior) }}</td>
+            <td>{{ valor(entrada.valorNuevo) }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><app-estado-vacio mensaje="No hay entradas en la bitácora para los filtros seleccionados." /></td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

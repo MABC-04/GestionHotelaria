@@ -1,9 +1,11 @@
 # Memoria del proyecto — estado actual
 
 - **Fecha de cierre documental:** 2026-11-29
-- **Rama:** `master`; cierre validado sin crear commit
+- **Rama:** `master` alineada con `origin/master`; integración del Sprint 4
+  validada (commit de integración preparado)
 - **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B, **Bloques 1–6 de Fase C
-  (C-00–C-22)** y bloques D0.1/D0.2 autorizados
+  (C-00–C-22)**, bloques D0.1/D0.2 autorizados y módulos del Sprint 4
+  (perfil, roles, bitácora y reportes base) portados desde la rama local
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
 - **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B y los
@@ -16,7 +18,9 @@ El núcleo, los Bloques 1–6 de Fase C y D0.1/D0.2 están validados: 56 invaria
 y 19 permisos, Flyway V1–V8, confirmación y RN-05/RN-06, check-in/estancias,
 folios/cargos/pagos simulados, check-out con comprobante interno no fiscal,
 housekeeping, retenciones TTL, calendario de consulta y administración tarifaria.
-PostgreSQL conserva la autoridad concurrente. Fase C **no está completa** hasta
+PostgreSQL conserva la autoridad concurrente. Sobre esa base se integró el
+Sprint 4: perfil de huésped, administración de roles (19 permisos), bitácora
+consultable y panel de ocupación/ADR/RevPAR. Fase C **no está completa** hasta
 C-23/C-24 y el gate definitivo del Bloque 7.
 
 ## Qué está terminado y con qué evidencia
@@ -58,6 +62,7 @@ C-23/C-24 y el gate definitivo del Bloque 7.
 | C-18–C-20: aceptación y HU-15 | ✅ Bloque 5 | spec de estancia 4/4; Playwright Chromium 1/1; actualización <5 s |
 | C-21: cierre documental | ✅ Bloque 6 | `docs/verificacion-fase-c-bloque6.md` |
 | C-22: trazabilidad | ✅ Bloque 6 | 53 invariantes; evidencia C-01–C-20 y doble generación con SHA-256 idéntico |
+| S4: perfil, roles, bitácora y reportes base | ✅ integrado | `HuespedIT` 2/2, `AdministracionIT` 3/3, `ReportesIT` 2/2; Angular 63/63 |
 | Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ sin UI C | 8 archivos/12 tests; build producción 303.33 kB |
 | Matriz de trazabilidad generada (56 invariantes) | ✅ regenerada | `pms-generator` en `process-classes`; artefacto determinista |
 | CI (PostgreSQL 16, matriz, Angular y gate de Failsafe) | ✅ escrito | `.github/workflows/ci.yml`; el gate exige reportes, total IT > 0 y `skipped = 0` |
@@ -168,9 +173,13 @@ expone `/health`, `/api/auth/login`, `/api/propiedad`, `/api/habitaciones`,
 `/api/tarifas`, `/api/disponibilidad`, `/api/tablero`, `/api/reservas` y
 `POST /api/reservas/{id}/confirmar`; C-08–C-13 añaden diez endpoints para
 check-in, estancias, folios, cargos/pagos, check-out, comprobante y limpieza.
+El Sprint 4 añade `/api/reservas/{id}/perfil`, `/api/roles`, `/api/usuarios`,
+`/api/permisos`, `PUT /api/roles/{id}/permisos`, `/api/bitacora` y
+`/api/reportes/indicadores`, con pantallas `/reportes`, `/bitacora` y `/roles`.
 El M1 se puede **ejercitar desde la interfaz**: el segundo intento sobre la
 misma habitación y fechas muestra un `409`. La UI incorpora confirmación,
-check-in/out, estancias, folio, cobros simulados y housekeeping.
+check-in/out, estancias, folio, cobros simulados, housekeeping y, en la ficha,
+perfil del huésped y bitácora de la reserva.
 
 El siguiente trabajo es el **Bloque 7 (C-23/C-24)**; D y el trabajo transversal
 continúan después conforme al plan.
@@ -393,6 +402,22 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 
 
 ## Bitácora de cierres
+
+### Cierre S4 (integración) — 2026-11-29
+
+- El repositorio local había divergido de `origin/master`: `bf6dd74` contenía
+  otra implementación de Fase C/S4. Se preservó como rama `s4-local-backup`, se
+  alineó `master` con `origin/master` (`6bd0403`) y se portó solo el Sprint 4.
+- Se descartaron la migración `V4__estancia_folio.sql` y los servicios de
+  estancia/folio locales para evitar duplicar V4/V5 del remoto. Se conservaron
+  los paquetes `administracion`, `huesped`, `reportes` y `seguridad/Permisos`.
+- `Permisos.VALIDOS` se adaptó a los 19 permisos de V6; `GeneradorTrazabilidad`
+  sumó cinco pruebas (RN-12/RN-15) y su estado dice «D1/S4 parcial».
+- Los IT de perfil y reportes insertan reservas por SQL porque el
+  `ReservaService` de V5 exige una retención previa.
+- Verificado: modelo 27/27, backend unitario 48/48, IT 80/80 (`skipped=0`),
+  Angular 63/63, build 356.35 kB y matriz regenerada con 30/56 invariantes con
+  prueba. Se conserva el estado de Fase C abierta (C-23/C-24 pendientes).
 
 ### Cierre D0.2 — 2026-11-29
 

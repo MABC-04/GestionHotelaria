@@ -45,3 +45,13 @@
 app-tarjeta-dato {
   display: block;
 }
+
+.perfil-huesped,
+.bitacora-reserva {
+  margin-top: 18px;
+}
+
+.perfil-huesped p {
+  margin: 8px 0;
+  color: var(--tenue);
+}

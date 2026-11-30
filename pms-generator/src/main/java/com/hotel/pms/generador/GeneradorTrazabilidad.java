@@ -143,7 +143,12 @@ public final class GeneradorTrazabilidad {
             Map.entry("operacionesIdUnicasPorTipo",
                     "`FaseCModeloTest#operacionesIdUnicasPorTipo`; "
                             + "`EstanciaFolioIT#idempotenciaEInmutabilidad`; "
-                            + "`OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId`"));
+                            + "`OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId`"),
+            Map.entry("entradaCompleta", "`AdministracionIT#bitacoraRegistraCambioDePermisos`"),
+            Map.entry("modificacionesAuditadas", "`ReservaIT#modificarRecalcula`"),
+            Map.entry("consentimientoAntesDeTratar", "`HuespedIT#consentimientoAntesDeTratar`"),
+            Map.entry("derechoDeSupresion", "`HuespedIT#consentimientoAntesDeTratar`"),
+            Map.entry("correoValido", "`HuespedIT#consentimientoAntesDeTratar`"));
 
     /** Evidencia transversal implementada; no sustituye la cobertura por invariante. */
     private static final List<EvidenciaFaseC> EVIDENCIA_FASE_C = List.of(
@@ -258,7 +263,8 @@ public final class GeneradorTrazabilidad {
         sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)\n");
         sb.append("- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta "
                 + "(movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; "
-                + "D1/S4 no iniciados; Fase C continúa abierta\n");
+                + "D1/S4 parcial: administración, reportes, bitácora y perfil integrados; "
+                + "Fase C continúa abierta\n");
         sb.append("- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)\n");
         sb.append("- **Especificación:** `reservas.ocl` (")
                 .append(contextos.size()).append(" invariantes en ")

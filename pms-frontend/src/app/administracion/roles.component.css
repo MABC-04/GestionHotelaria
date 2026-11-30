@@ -1,0 +1,44 @@
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.rol {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.rol:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.rol__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rol h2 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+}
+
+.permisos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 12px;
+  margin-bottom: 14px;
+}
+
+.permiso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--tenue);
+}

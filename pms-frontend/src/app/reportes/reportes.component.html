@@ -1,0 +1,69 @@
+<app-encabezado-pagina
+  etiqueta="S4 · Analítica"
+  titulo="Reportes"
+  subtitulo="Indicadores base de ocupación e ingresos del periodo."
+/>
+
+<section class="panel">
+  <form class="filtros" (submit)="consultar(); $event.preventDefault()">
+    <label class="campo">
+      <span>Desde (opcional)</span>
+      <input type="date" [value]="desde()" (input)="cambiarDesde($event)" />
+    </label>
+    <label class="campo">
+      <span>Hasta (opcional)</span>
+      <input type="date" [value]="hasta()" (input)="cambiarHasta($event)" />
+    </label>
+    <button class="boton" type="submit" [disabled]="cargando()">
+      {{ cargando() ? 'Consultando…' : 'Consultar' }}
+    </button>
+  </form>
+</section>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+@if (cargando()) {
+  <app-estado-vacio mensaje="Consultando los indicadores…" />
+} @else if (indicadores(); as i) {
+  <div class="rejilla">
+    <app-tarjeta-dato etiqueta="Ocupación" [valor]="porcentaje(i.ocupacionPorcentaje)"
+      [pie]="i.desde + ' → ' + i.hasta" />
+    <app-tarjeta-dato etiqueta="ADR" [valor]="importe(i.adr)" pie="ingreso por habitación vendida" />
+    <app-tarjeta-dato etiqueta="RevPAR" [valor]="importe(i.revpar)" pie="ingreso por habitación disponible" />
+    <app-tarjeta-dato etiqueta="Ingresos" [valor]="importe(i.ingresos)" [pie]="'Moneda ' + i.moneda" />
+    <app-tarjeta-dato etiqueta="Noches vendidas" [valor]="i.nochesVendidas"
+      [pie]="i.habitacionesDisponibles + ' habitaciones disponibles'" />
+    <app-tarjeta-dato etiqueta="Cancelaciones" [valor]="i.cancelaciones" pie="en el periodo" />
+  </div>
+
+  <section class="panel origen">
+    <p class="etiqueta">Origen de las reservas</p>
+    <table class="tabla">
+      <thead>
+        <tr><th>Canal</th><th>Reservas</th><th>Ingresos</th></tr>
+      </thead>
+      <tbody>
+        @for (canal of i.porCanal; track canal.canal) {
+          <tr>
+            <td>{{ canal.canal }}</td>
+            <td>{{ canal.reservas }}</td>
+            <td>{{ importe(canal.ingresos) }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3"><app-estado-vacio mensaje="No hay reservas por canal en el periodo." /></td></tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Total</th>
+          <th>{{ totalCanales().reservas }}</th>
+          <th>{{ importe(totalCanales().ingresos) }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <app-aviso>Los indicadores se calculan sobre las reservas del periodo indicado; sin fechas se usa el rango completo.</app-aviso>
+}

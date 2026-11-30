@@ -1,6 +1,9 @@
 import { Routes } from '@angular/router';
 
 import { autenticadoGuard } from './auth.guard';
+import { RolesComponent } from './administracion/roles.component';
+import { BitacoraComponent } from './bitacora/bitacora.component';
+import { ReportesComponent } from './reportes/reportes.component';
 import { DisponibilidadComponent } from './disponibilidad/disponibilidad.component';
 import { LoginComponent } from './login/login.component';
 import { ReservaDetalleComponent } from './reservas/reserva-detalle.component';
@@ -65,6 +68,24 @@ export const routes: Routes = [
       import('./tarifas/tarifas.component').then((modulo) => modulo.TarifasComponent),
     canActivate: [autenticadoGuard],
     title: 'Tarifas',
+  },
+  {
+    path: 'reportes',
+    component: ReportesComponent,
+    canActivate: [autenticadoGuard],
+    title: 'Reportes',
+  },
+  {
+    path: 'bitacora',
+    component: BitacoraComponent,
+    canActivate: [autenticadoGuard],
+    title: 'Bitácora',
+  },
+  {
+    path: 'roles',
+    component: RolesComponent,
+    canActivate: [autenticadoGuard],
+    title: 'Roles y usuarios',
   },
   { path: 'salud', component: SaludComponent, title: 'Salud del sistema' },
   { path: '**', redirectTo: '' },

@@ -23,6 +23,13 @@
       @if (auth.autenticado()) {
         <a routerLink="/tarifas" routerLinkActive="activo">Tarifas</a>
       }
+      @if (auth.tienePermiso('REPORTE_VER')) {
+        <a routerLink="/reportes" routerLinkActive="activo">Reportes</a>
+        <a routerLink="/bitacora" routerLinkActive="activo">Bitácora</a>
+      }
+      @if (auth.tienePermiso('USUARIO_ADMINISTRAR')) {
+        <a routerLink="/roles" routerLinkActive="activo">Roles</a>
+      }
       <a routerLink="/salud" routerLinkActive="activo">Salud</a>
     </nav>
     <div class="cabecera__meta">

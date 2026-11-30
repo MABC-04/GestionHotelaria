@@ -1,0 +1,19 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+
+.filtros .boton {
+  align-self: end;
+}
+
+.origen {
+  margin-top: 18px;
+}
+
+.tabla tfoot th {
+  border-top: 2px solid var(--borde);
+  border-bottom: none;
+}

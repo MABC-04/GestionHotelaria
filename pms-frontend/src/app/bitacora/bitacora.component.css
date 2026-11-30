@@ -1,0 +1,18 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+
+.filtros .boton {
+  align-self: end;
+}
+
+.tabla-panel {
+  margin-top: 18px;
+}
+
+.tabla-panel .campo {
+  min-width: 150px;
+}

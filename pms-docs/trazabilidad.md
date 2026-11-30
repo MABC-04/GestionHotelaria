@@ -4,7 +4,7 @@
 > Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.
 
 - **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)
-- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; D1/S4 no iniciados; Fase C continúa abierta
+- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; D1/S4 parcial: administración, reportes, bitácora y perfil integrados; Fase C continúa abierta
 - **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)
 - **Especificación:** `reservas.ocl` (56 invariantes en 15 contextos)
 - **Implementación:** `CatalogoInvariantes` (56 validadores Java)
@@ -16,7 +16,7 @@
 |---|---:|---:|
 | Modelo (validador Java) | 56 | 100 % |
 | Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 29 | 52 % |
-| Prueba automatizada | 25 | 45 % |
+| Prueba automatizada | 30 | 54 % |
 
 > El invariante OCL **nunca** es el mecanismo de concurrencia. PostgreSQL resuelve las carreras con `rh_sin_solape` y, para retenciones, con el bloqueo de habitación de `validar_retencion_inventario` y `proteger_linea_con_retenciones`; se demuestra en `SinSolapamientoIT#concurrenciaCienHilos` y en las carreras de `RetencionInventarioIT`.
 
@@ -91,14 +91,14 @@
 | RN-10 | `vencidoLiberaInventario` | `GrupoReserva` | ✅ | — | — |
 | RN-11 | `cierreNoRetrocede` | `Propiedad` | ✅ | — | — |
 | RN-11 | `noModificableTrasCierre` | `Reserva` | ✅ | — | — |
-| RN-12 | `entradaCompleta` | `Bitacora` | ✅ | `bitacora_cambio_real` + trigger | — |
-| RN-12 | `modificacionesAuditadas` | `Reserva` | ✅ | trigger append-only (parcial) | — |
+| RN-12 | `entradaCompleta` | `Bitacora` | ✅ | `bitacora_cambio_real` + trigger | `AdministracionIT#bitacoraRegistraCambioDePermisos` |
+| RN-12 | `modificacionesAuditadas` | `Reserva` | ✅ | trigger append-only (parcial) | `ReservaIT#modificarRecalcula` |
 | RN-13 | `fueraDeServicioSinReservasActivas` | `Habitacion` | ✅ | — | — |
 | RN-14 | `overbookingControlado` | `Propiedad` | ✅ | `propiedad_overbooking` (parcial) | — |
 | RN-14 | `overbookingDesactivadoPorDefecto` | `Propiedad` | ✅ | `propiedad_overbooking` | — |
-| RN-15 | `consentimientoAntesDeTratar` | `Huesped` | ✅ | `huesped_consentimiento` | — |
-| RN-15 | `derechoDeSupresion` | `Huesped` | ✅ | `huesped_supresion` | — |
-| RN-15 | `correoValido` | `Huesped` | ✅ | `huesped_correo` | — |
+| RN-15 | `consentimientoAntesDeTratar` | `Huesped` | ✅ | `huesped_consentimiento` | `HuespedIT#consentimientoAntesDeTratar` |
+| RN-15 | `derechoDeSupresion` | `Huesped` | ✅ | `huesped_supresion` | `HuespedIT#consentimientoAntesDeTratar` |
+| RN-15 | `correoValido` | `Huesped` | ✅ | `huesped_correo` | `HuespedIT#consentimientoAntesDeTratar` |
 | §4.2 | `fechasCoherentes` | `Reserva` | ✅ | `reserva_fechas` | — |
 | §4.2 | `codigoConfirmacionUnico` | `Reserva` | ✅ | `codigo_confirmacion` UNIQUE | — |
 | §4.2 | `fechasDentroDeReserva` | `ReservaHabitacion` | ✅ | — | — |
@@ -124,7 +124,7 @@
 Una brecha no es un olvido: es una decisión de alcance. Las invariantes sin mecanismo en base de datos se validan en el modelo y en el servicio; las que no tienen prueba todavía son deuda técnica registrada para los sprints siguientes.
 
 - **Sin refuerzo en base de datos (27):** `bloqueoNoSolapaReserva`, `lateCheckOutRequiereAutorizacion`, `earlyCheckInRequiereAutorizacion`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `cargoCancelacionConforme`, `sinGarantiaTieneHoraLimite`, `expiradaSoloSinGarantia`, `confirmadaRequiereGarantia`, `habitacionLista`, `habitacionNoBloqueada`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoAprobado`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
-- **Sin prueba automatizada (31):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `entradaCompleta`, `modificacionesAuditadas`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `consentimientoAntesDeTratar`, `derechoDeSupresion`, `correoValido`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
+- **Sin prueba automatizada (26):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
 
 ## Contratos que sostienen esta matriz
 

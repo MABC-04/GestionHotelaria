@@ -2,7 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../auth.service';
+import { BitacoraEntry, BitacoraService } from '../bitacora.service';
 import { mensajeErrorApi } from '../error-api';
+import { HuespedService, Perfil } from '../huesped.service';
 import { ReservaDetalle, ReservaService } from '../reserva.service';
 import { AvisoComponent, EncabezadoPaginaComponent, EstadoVacioComponent, TarjetaDatoComponent } from '../ui/ui';
 
@@ -16,6 +18,8 @@ export class ReservaDetalleComponent implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly servicio = inject(ReservaService);
+  private readonly huesped = inject(HuespedService);
+  private readonly bitacoraServicio = inject(BitacoraService);
   readonly auth = inject(AuthService);
 
   readonly id = this.ruta.snapshot.paramMap.get('id') ?? '';
@@ -28,9 +32,24 @@ export class ReservaDetalleComponent implements OnInit {
   readonly exito = signal<string | null>(null);
   readonly motivoLlegadaAnticipada = signal('');
   readonly motivoEstadoHabitacion = signal('');
+  readonly perfil = signal<Perfil | null>(null);
+  readonly entradasBitacora = signal<BitacoraEntry[]>([]);
 
   ngOnInit(): void {
     this.cargar();
+    this.cargarComplementos();
+  }
+
+  /** Perfil del titular y auditoría de la reserva (S4), sin recargar la ficha. */
+  cargarComplementos(): void {
+    this.huesped.perfil(this.id).subscribe({
+      next: (respuesta) => this.perfil.set(respuesta),
+      error: () => this.perfil.set(null),
+    });
+    this.bitacoraServicio.listar({ entidad: 'reserva', entidadId: this.id, limite: 50 }).subscribe({
+      next: (respuesta) => this.entradasBitacora.set(respuesta),
+      error: () => this.entradasBitacora.set([]),
+    });
   }
 
   cargar(): void {
@@ -108,6 +127,13 @@ export class ReservaDetalleComponent implements OnInit {
   actualizarMotivo(tipo: 'llegada' | 'habitacion', evento: Event): void {
     const valor = (evento.target as HTMLTextAreaElement).value;
     (tipo === 'llegada' ? this.motivoLlegadaAnticipada : this.motivoEstadoHabitacion).set(valor);
+  }
+
+  /** Fechas ISO legibles y deterministas (sin depender de la configuración regional). */
+  formatearFecha(iso: string | null): string {
+    if (!iso) return '—';
+    const partes = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+    return partes ? `${partes[3]}/${partes[2]}/${partes[1]} ${partes[4]}:${partes[5]}` : iso;
   }
 
   private iniciarEnvio(): void {

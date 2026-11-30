@@ -3,6 +3,41 @@
 Todas las fechas están en ISO 8601. El proyecto sigue un versionado
 `MAJOR.MINOR.PATCH` con hitos por entrega.
 
+## [0.2.0] — 2026-11-29 — Sprint 4 integrado sobre V1–V8
+
+Tras alinear `master` con `origin/master` se portaron los módulos del Sprint 4
+de la rama local, preservada como `s4-local-backup`.
+
+### Añadido
+
+- `HuespedService`/`Controller` con `GET /api/reservas/{id}/perfil` (notas,
+  consentimiento RN-15 e historial).
+- `RolService`, `BitacoraService`, `PermisosController` y sus DTOs: roles,
+  usuarios, catálogo de 19 permisos, cambio de permisos con
+  `USUARIO_ADMINISTRAR` y consulta de bitácora filtrable.
+- `ReporteService`/`Controller` con ocupación, ADR, RevPAR, cancelaciones y
+  origen por canal (`GET /api/reportes/indicadores`).
+- Pantallas `/reportes`, `/bitacora` y `/roles`, y paneles de perfil y bitácora
+  en la ficha de reserva.
+
+### Cambiado
+
+- No se añadió migración: la V4 local se descartó para no colisionar con V4/V5
+  del remoto (`V5__estancia_folio_cobros.sql` ya persiste estancia y folio).
+- `Permisos.VALIDOS` pasó a 19 para coincidir con V6.
+- El generador declara cinco pruebas más (RN-12/RN-15); la matriz queda en
+  30/56 invariantes con prueba y su estado indica «D1/S4 parcial».
+
+### Verificado
+
+- `mvnw clean verify`: modelo 27/27, backend 48/48 e IT 80/80 (`skipped=0`)
+  sobre PostgreSQL 16.16, con Flyway V1–V8.
+- `npm test`: 63/63; build de producción 356.35 kB.
+
+### Pendiente
+
+- Fase C sigue abierta hasta C-23/C-24 y el gate del Bloque 7.
+
 ## [Sin publicar] — 2026-11-29 — Fase C, avance C-00–C-22
 
 ### Añadido

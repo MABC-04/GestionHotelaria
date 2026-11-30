@@ -50,6 +50,45 @@ describe('ReservaDetalleComponent', () => {
     });
   }
 
+  /** El componente pide también perfil y bitácora al inicializarse (S4). */
+  function responderComplementos(): void {
+    http.expectOne('/api/reservas/reserva-1/perfil').flush({
+      id: 'huesped-1',
+      nombre: 'Ana Torres',
+      correo: 'ana@example.com',
+      telefono: '123456789',
+      documento: '12345678A',
+      tipoDocumento: 'DNI',
+      notas: 'Prefiere piso alto',
+      consentimientoDatos: true,
+      fechaConsentimiento: '2026-01-05',
+      datosPersonales: false,
+      solicitudSupresion: false,
+      datosAnonimizados: false,
+      estanciasAnteriores: [{
+        codigoConfirmacion: 'ANT12345',
+        fechaEntrada: '2026-01-10',
+        fechaSalida: '2026-01-13',
+        estado: 'FINALIZADA',
+        numeroHabitacion: '101',
+        total: 348,
+      }],
+    });
+    http.expectOne((peticion) => peticion.url === '/api/bitacora'
+      && peticion.params.get('entidad') === 'reserva'
+      && peticion.params.get('entidadId') === 'reserva-1').flush([{
+      id: 'bitacora-1',
+      entidad: 'reserva',
+      entidadId: 'reserva-1',
+      campo: 'estado',
+      valorAnterior: 'PENDIENTE',
+      valorNuevo: 'CONFIRMADA',
+      accion: 'CONFIRMAR',
+      fecha: '2026-11-20T15:00:00Z',
+      usuario: 'gerente',
+    }]);
+  }
+
   function permisos(...permisos: string[]): void {
     TestBed.inject(AuthService).sesion.set({
       token: 'token',
@@ -63,6 +102,7 @@ describe('ReservaDetalleComponent', () => {
   it('muestra el detalle y permite cancelar', async () => {
     const fixture = TestBed.createComponent(ReservaDetalleComponent);
     fixture.detectChanges();
+    responderComplementos();
 
     http.expectOne('/api/reservas/reserva-1').flush({
       id: 'reserva-1',
@@ -122,6 +162,7 @@ describe('ReservaDetalleComponent', () => {
     permisos('RESERVA_CONFIRMAR');
     const fixture = TestBed.createComponent(ReservaDetalleComponent);
     fixture.detectChanges();
+    responderComplementos();
     responderReserva('PENDIENTE');
     fixture.detectChanges();
 
@@ -141,6 +182,7 @@ describe('ReservaDetalleComponent', () => {
     permisos('CHECKIN_REALIZAR');
     const fixture = TestBed.createComponent(ReservaDetalleComponent);
     fixture.detectChanges();
+    responderComplementos();
     responderReserva('CONFIRMADA');
     fixture.componentInstance.motivoLlegadaAnticipada.set('  Vuelo adelantado  ');
     fixture.componentInstance.motivoEstadoHabitacion.set('   ');
@@ -163,6 +205,7 @@ describe('ReservaDetalleComponent', () => {
   it('oculta confirmación y check-in sin permisos aunque el estado sea aplicable', () => {
     const fixture = TestBed.createComponent(ReservaDetalleComponent);
     fixture.detectChanges();
+    responderComplementos();
     responderReserva('CONFIRMADA');
     fixture.detectChanges();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -174,6 +217,7 @@ describe('ReservaDetalleComponent', () => {
     permisos('RESERVA_CONFIRMAR');
     const fixture = TestBed.createComponent(ReservaDetalleComponent);
     fixture.detectChanges();
+    responderComplementos();
     responderReserva('PENDIENTE');
     fixture.componentInstance.confirmar();
     http.expectOne('/api/reservas/reserva-1/confirmar')
@@ -181,5 +225,21 @@ describe('ReservaDetalleComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent)
       .toContain('No tienes permiso para realizar esta acción.');
+  });
+
+  it('muestra el perfil del huésped y la bitácora de la reserva', () => {
+    const fixture = TestBed.createComponent(ReservaDetalleComponent);
+    fixture.detectChanges();
+    responderComplementos();
+    responderReserva('CONFIRMADA');
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Perfil del huésped');
+    expect(texto).toContain('Prefiere piso alto');
+    expect(texto).toContain('ANT12345');
+    expect(texto).toContain('Bitácora de la reserva');
+    expect(texto).toContain('CONFIRMAR');
+    expect(texto).toContain('gerente');
   });
 });

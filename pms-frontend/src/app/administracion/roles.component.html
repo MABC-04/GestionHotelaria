@@ -1,0 +1,70 @@
+<app-encabezado-pagina
+  etiqueta="S4 · Accesos"
+  titulo="Roles y usuarios"
+  subtitulo="Catálogo de permisos y asignación por rol."
+/>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+}
+
+@if (mensaje(); as texto) {
+  <app-aviso>{{ texto }}</app-aviso>
+}
+
+@if (cargando()) {
+  <app-estado-vacio mensaje="Cargando roles y usuarios…" />
+} @else {
+  <div class="columnas">
+    <section class="panel">
+      <p class="etiqueta">Roles</p>
+      @for (rol of roles(); track rol.id) {
+        <article class="rol">
+          <div class="rol__cabecera">
+            <h2>{{ rol.nombre }}</h2>
+            <span class="pildora">{{ rol.permisos.length }} permisos</span>
+          </div>
+          <div class="permisos">
+            @for (permiso of catalogo(); track permiso) {
+              <label class="permiso">
+                <input type="checkbox" [checked]="tiene(rol, permiso)"
+                  [disabled]="!auth.tienePermiso('USUARIO_ADMINISTRAR')"
+                  (change)="alternar(rol, permiso, $event)" />
+                <span>{{ permiso }}</span>
+              </label>
+            } @empty {
+              <app-estado-vacio mensaje="No hay permisos en el catálogo." />
+            }
+          </div>
+          @if (auth.tienePermiso('USUARIO_ADMINISTRAR')) {
+            <button class="boton" type="button" (click)="guardar(rol)">Guardar permisos</button>
+          }
+        </article>
+      } @empty {
+        <app-estado-vacio mensaje="No hay roles registrados." />
+      }
+    </section>
+
+    <section class="panel">
+      <p class="etiqueta">Usuarios</p>
+      <table class="tabla">
+        <thead>
+          <tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          @for (usuario of usuarios(); track usuario.id) {
+            <tr>
+              <td>{{ usuario.nombreUsuario }}</td>
+              <td>{{ usuario.correo }}</td>
+              <td>{{ usuario.rolNombre }}</td>
+              <td>{{ usuario.activo ? 'Activo' : 'Inactivo' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4"><app-estado-vacio mensaje="No hay usuarios registrados." /></td></tr>
+          }
+        </tbody>
+      </table>
+      <app-aviso>Los permisos afectan a la próxima sesión (re-login).</app-aviso>
+    </section>
+  </div>
+}

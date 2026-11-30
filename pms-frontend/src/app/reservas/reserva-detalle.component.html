@@ -82,4 +82,69 @@
       </button>
     </section>
   }
+
+  <section class="panel perfil-huesped">
+    <p class="etiqueta">Perfil del huésped</p>
+    @if (perfil(); as p) {
+      <p>
+        <strong>{{ p.nombre }}</strong> ·
+        {{ p.correo ?? 'sin correo' }} · {{ p.telefono ?? 'sin teléfono' }}
+      </p>
+      <p class="ayuda">
+        Documento: {{ p.documento ?? '—' }} · Consentimiento de datos:
+        {{ p.consentimientoDatos ? 'sí' : 'no' }}
+        @if (p.fechaConsentimiento) {
+          ({{ p.fechaConsentimiento }})
+        }
+      </p>
+      @if (p.notas) {
+        <p>Notas: {{ p.notas }}</p>
+      }
+      <p class="etiqueta">Estancias anteriores</p>
+      <table class="tabla">
+        <thead>
+          <tr><th>Código</th><th>Entrada</th><th>Salida</th><th>Estado</th><th>Habitación</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          @for (estancia of p.estanciasAnteriores; track estancia.codigoConfirmacion) {
+            <tr>
+              <td>{{ estancia.codigoConfirmacion }}</td>
+              <td>{{ estancia.fechaEntrada }}</td>
+              <td>{{ estancia.fechaSalida }}</td>
+              <td>{{ estancia.estado }}</td>
+              <td>{{ estancia.numeroHabitacion ?? '—' }}</td>
+              <td>{{ estancia.total.toFixed(2) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><app-estado-vacio mensaje="Sin estancias anteriores." /></td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <app-estado-vacio mensaje="Todavía no hay perfil disponible para esta reserva." />
+    }
+  </section>
+
+  <section class="panel bitacora-reserva">
+    <p class="etiqueta">Bitácora de la reserva</p>
+    <table class="tabla">
+      <thead>
+        <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr>
+      </thead>
+      <tbody>
+        @for (entrada of entradasBitacora(); track entrada.id) {
+          <tr>
+            <td>{{ formatearFecha(entrada.fecha) }}</td>
+            <td>{{ entrada.usuario }}</td>
+            <td>{{ entrada.accion }}</td>
+            <td>{{ entrada.campo ?? '—' }}</td>
+            <td>{{ entrada.valorAnterior ?? '—' }}</td>
+            <td>{{ entrada.valorNuevo ?? '—' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6"><app-estado-vacio mensaje="No hay movimientos registrados." /></td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
 }
