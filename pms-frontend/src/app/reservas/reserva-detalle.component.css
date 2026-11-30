@@ -55,3 +55,15 @@ app-tarjeta-dato {
   margin: 8px 0;
   color: var(--tenue);
 }
+
+.edicion-perfil {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.edicion-perfil .ayuda,
+.edicion-perfil .boton {
+  align-self: end;
+}

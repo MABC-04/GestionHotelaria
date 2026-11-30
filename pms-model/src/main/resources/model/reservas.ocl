@@ -293,7 +293,8 @@ context Huesped inv consentimientoAntesDeTratar:
 
 context Huesped inv derechoDeSupresion:
   self.solicitudSupresion = true implies
-    self.datosAnonimizados = true and self.notas->isEmpty()
+    self.datosAnonimizados = true and
+    self.notas->isEmpty() and self.preferencias->isEmpty()
 
 context Huesped inv correoValido:
   self.correo->notEmpty() implies

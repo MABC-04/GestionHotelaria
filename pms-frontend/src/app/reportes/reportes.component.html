@@ -7,11 +7,11 @@
 <section class="panel">
   <form class="filtros" (submit)="consultar(); $event.preventDefault()">
     <label class="campo">
-      <span>Desde (opcional)</span>
+      <span>Desde inclusive (opcional)</span>
       <input type="date" [value]="desde()" (input)="cambiarDesde($event)" />
     </label>
     <label class="campo">
-      <span>Hasta (opcional)</span>
+      <span>Hasta exclusiva (opcional)</span>
       <input type="date" [value]="hasta()" (input)="cambiarHasta($event)" />
     </label>
     <button class="boton" type="submit" [disabled]="cargando()">
@@ -21,20 +21,25 @@
 </section>
 
 @if (error(); as mensaje) {
-  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+  <app-aviso tipo="error" aria-live="polite">{{ mensaje }}</app-aviso>
 }
 
 @if (cargando()) {
   <app-estado-vacio mensaje="Consultando los indicadores…" />
 } @else if (indicadores(); as i) {
   <div class="rejilla">
-    <app-tarjeta-dato etiqueta="Ocupación" [valor]="porcentaje(i.ocupacionPorcentaje)"
-      [pie]="i.desde + ' → ' + i.hasta" />
-    <app-tarjeta-dato etiqueta="ADR" [valor]="importe(i.adr)" pie="ingreso por habitación vendida" />
-    <app-tarjeta-dato etiqueta="RevPAR" [valor]="importe(i.revpar)" pie="ingreso por habitación disponible" />
-    <app-tarjeta-dato etiqueta="Ingresos" [valor]="importe(i.ingresos)" [pie]="'Moneda ' + i.moneda" />
-    <app-tarjeta-dato etiqueta="Noches vendidas" [valor]="i.nochesVendidas"
-      [pie]="i.habitacionesDisponibles + ' habitaciones disponibles'" />
+    <app-tarjeta-dato etiqueta="Ocupación total" [valor]="porcentaje(i.ocupacionPorcentaje)"
+      [pie]="'Rango [' + i.desde + ', ' + i.hasta + ')'" />
+    <app-tarjeta-dato etiqueta="ADR total" [valor]="importe(i.adr)"
+      pie="ingreso de alojamiento / habitaciones-noche vendidas" />
+    <app-tarjeta-dato etiqueta="RevPAR total" [valor]="importe(i.revpar)"
+      pie="ingreso de alojamiento / habitaciones-noche disponibles" />
+    <app-tarjeta-dato etiqueta="Ingreso alojamiento real" [valor]="importe(i.ingresoAlojamientoReal)"
+      [pie]="i.habitacionesNocheReales + ' habitaciones-noche reales'" />
+    <app-tarjeta-dato etiqueta="Ingreso alojamiento proyectado" [valor]="importe(i.ingresoAlojamientoProyectado)"
+      [pie]="i.habitacionesNocheProyectadas + ' habitaciones-noche proyectadas'" />
+    <app-tarjeta-dato etiqueta="Capacidad del periodo" [valor]="i.habitacionesNocheDisponibles"
+      [pie]="i.habitacionesDisponibles + ' habitaciones activas en el estado actual'" />
     <app-tarjeta-dato etiqueta="Cancelaciones" [valor]="i.cancelaciones" pie="en el periodo" />
   </div>
 
@@ -42,28 +47,82 @@
     <p class="etiqueta">Origen de las reservas</p>
     <table class="tabla">
       <thead>
-        <tr><th>Canal</th><th>Reservas</th><th>Ingresos</th></tr>
+        <tr>
+          <th>Canal</th><th>Reservas</th>
+          <th>Hab.-noche reales</th><th>Ingreso real</th>
+          <th>Hab.-noche proyectadas</th><th>Ingreso proyectado</th>
+        </tr>
       </thead>
       <tbody>
         @for (canal of i.porCanal; track canal.canal) {
           <tr>
             <td>{{ canal.canal }}</td>
             <td>{{ canal.reservas }}</td>
-            <td>{{ importe(canal.ingresos) }}</td>
+            <td>{{ canal.habitacionesNocheReales }}</td>
+            <td>{{ importe(canal.ingresoAlojamientoReal) }}</td>
+            <td>{{ canal.habitacionesNocheProyectadas }}</td>
+            <td>{{ importe(canal.ingresoAlojamientoProyectado) }}</td>
           </tr>
         } @empty {
-          <tr><td colspan="3"><app-estado-vacio mensaje="No hay reservas por canal en el periodo." /></td></tr>
+          <tr><td colspan="6"><app-estado-vacio mensaje="No hay reservas por canal en el periodo." /></td></tr>
         }
       </tbody>
       <tfoot>
         <tr>
           <th>Total</th>
           <th>{{ totalCanales().reservas }}</th>
-          <th>{{ importe(totalCanales().ingresos) }}</th>
+          <th>{{ totalCanales().habitacionesNocheReales }}</th>
+          <th>{{ importe(totalCanales().ingresoAlojamientoReal) }}</th>
+          <th>{{ totalCanales().habitacionesNocheProyectadas }}</th>
+          <th>{{ importe(totalCanales().ingresoAlojamientoProyectado) }}</th>
         </tr>
       </tfoot>
     </table>
   </section>
 
-  <app-aviso>Los indicadores se calculan sobre las reservas del periodo indicado; sin fechas se usa el rango completo.</app-aviso>
+  <section class="panel tendencia">
+    <p class="etiqueta">Tendencia</p>
+    <p class="leyenda">
+      <span class="tipo tipo--real">Real</span>
+      <span class="tipo tipo--proyectada">Proyectada</span>
+    </p>
+    <div class="tendencia-lista" role="list" aria-label="Tendencia real y proyectada">
+      @for (punto of i.tendencias; track punto.fecha) {
+        <div class="punto-tendencia" role="listitem">
+          <strong>{{ punto.fecha }}</strong>
+          <div class="serie-diaria">
+            <span class="tipo tipo--real">Real</span>
+            <div class="barra" aria-hidden="true">
+              <span class="barra--real"
+                [style.width]="anchoOcupacion(punto.habitacionesNocheReales, punto.habitacionesNocheDisponibles)"></span>
+            </div>
+            <span>{{ punto.habitacionesNocheReales }} hab.-noche · {{ importe(punto.ingresoAlojamientoReal) }}</span>
+          </div>
+          <div class="serie-diaria">
+            <span class="tipo tipo--proyectada">Proyectada</span>
+            <div class="barra" aria-hidden="true">
+              <span class="barra--proyectada"
+                [style.width]="anchoOcupacion(punto.habitacionesNocheProyectadas, punto.habitacionesNocheDisponibles)"></span>
+            </div>
+            <span>{{ punto.habitacionesNocheProyectadas }} hab.-noche · {{ importe(punto.ingresoAlojamientoProyectado) }}</span>
+          </div>
+          <span class="disponibles">{{ punto.habitacionesNocheDisponibles }} habitaciones-noche disponibles</span>
+        </div>
+      } @empty {
+        <app-estado-vacio mensaje="No hay puntos de tendencia en el periodo." />
+      }
+    </div>
+  </section>
+
+  <app-aviso>
+    Rango hotelero semiabierto [desde, hasta): «hasta» no se incluye.
+    Ocupación = habitaciones-noche reales y proyectadas / habitaciones-noche disponibles;
+    ADR = ingreso de alojamiento real y proyectado / habitaciones-noche vendidas;
+    RevPAR = ingreso de alojamiento real y proyectado / habitaciones-noche disponibles.
+    Los ingresos de alojamiento {{ i.ingresosIncluyenImpuestos ? 'incluyen impuestos' : 'excluyen impuestos' }}
+    y {{ i.descuentosAplicados ? 'tienen los descuentos aplicados' : 'no tienen los descuentos aplicados' }};
+    no incluyen cargos de folio ni cobros.
+    {{ criterioFueraDeServicio(i.criterioFueraDeServicio) }}
+    Los ceros representan ausencia de actividad, no datos faltantes.
+  </app-aviso>
 }

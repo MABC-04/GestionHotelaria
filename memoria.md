@@ -1,11 +1,10 @@
 # Memoria del proyecto — estado actual
 
-- **Fecha de cierre documental:** 2026-11-29
-- **Rama:** `master` alineada con `origin/master`; integración del Sprint 4
-  validada (commit de integración preparado)
+- **Fecha de cierre documental:** 2026-11-30
+- **Estado documental:** Sprint 4 aceptado sobre evidencia S4.1–S4.3
 - **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B, **Bloques 1–6 de Fase C
-  (C-00–C-22)**, bloques D0.1/D0.2 autorizados y módulos del Sprint 4
-  (perfil, roles, bitácora y reportes base) portados desde la rama local
+  (C-00–C-22)**, bloques D0.1/D0.2 y Sprint 4 (perfil, usuarios/roles,
+  bitácora y reportes)
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
 - **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B y los
@@ -15,13 +14,14 @@
 ## En una frase
 
 El núcleo, los Bloques 1–6 de Fase C y D0.1/D0.2 están validados: 56 invariantes
-y 19 permisos, Flyway V1–V8, confirmación y RN-05/RN-06, check-in/estancias,
+y 19 permisos, Flyway V1–V9, confirmación y RN-05/RN-06, check-in/estancias,
 folios/cargos/pagos simulados, check-out con comprobante interno no fiscal,
 housekeeping, retenciones TTL, calendario de consulta y administración tarifaria.
 PostgreSQL conserva la autoridad concurrente. Sobre esa base se integró el
-Sprint 4: perfil de huésped, administración de roles (19 permisos), bitácora
-consultable y panel de ocupación/ADR/RevPAR. Fase C **no está completa** hasta
-C-23/C-24 y el gate definitivo del Bloque 7.
+Sprint 4 aceptado: perfil con historial real, notas y preferencias;
+administración de usuarios y roles (19 permisos); bitácora consultable; y panel
+de ocupación/ADR/RevPAR. M2 está aprobado por el flujo operativo de S3 + S4.
+Fase C **no está completa** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 
 ## Qué está terminado y con qué evidencia
 
@@ -39,6 +39,7 @@ C-23/C-24 y el gate definitivo del Bloque 7.
 | Migración `V6` (roles y permisos operativos, sin usuarios) | ✅ Bloque 2 | `EstanciaFolioIT#permisosV6` + `ActualizacionV4V6IT` |
 | Migración `V7` (retenciones por habitación y TTL) | ✅ D0.1 | `RetencionInventarioIT` y regresiones de `ReservaIT` |
 | Migración `V8` (tarifas activas sin solape y vigencia de precios) | ✅ D0.2 | `TarifasPreciosIT` 4/4 |
+| Migración `V9` (preferencias del huésped) | ✅ S4.2 | `HuespedIT`; instalación S4.2 V1–V9 |
 | `rh_sin_solape` (`EXCLUDE USING gist` + `btree_gist`) | ✅ | `SinSolapamientoIT` 5/5, `SQLState 23P01` |
 | M1 con 100 hilos → 1 confirmación, 99 rechazos | ✅ | `#concurrenciaCienHilos` |
 | `GET /health` (sonda JDBC + nº de migraciones) | ✅ | `SaludControllerTest` + smoke histórico del 2026-11-18 |
@@ -53,7 +54,7 @@ C-23/C-24 y el gate definitivo del Bloque 7.
 | C-00: contrato de confirmación, idempotencia, RN-06 separada del TTL y cancelación restringida | ✅ Bloque 1 | `docs/adr/ADR-004-ciclo-pendiente-confirmada.md` |
 | C-01: `POST /api/reservas/{id}/confirmar`, permiso, lock y bitácora única | ✅ Bloque 1 | `ReservaControllerTest` (3) + `ReservaIT` (garantías, estados, fecha operativa y concurrencia) |
 | C-02: deadline RN-06, expiración por lotes y cancelación RN-05 | ✅ Bloque 1 | `ExpiracionReservasJobTest` + `ReservaIT` (fronteras, idempotencia y cancelación) |
-| C-03/C-04: modelo MDD reforzado de estancia, folio y movimientos | ✅ Bloque 2 | 53 invariantes; modelo 21/21, 0 omitidos |
+| C-03/C-04: modelo MDD reforzado de estancia, folio y movimientos | ✅ Bloque 2 | cierre histórico de 53 invariantes; modelo 21/21, 0 omitidos |
 | C-05: persistencia transaccional y financiera | ✅ Bloque 2 | `V5__estancia_folio_cobros.sql` + `EstanciaFolioIT` |
 | C-06: 19 permisos y asignación operativa | ✅ Bloque 2 | `V6__roles_permisos_operativos.sql` + `EstanciaFolioIT#permisosV6` |
 | C-07: instalación V1–V6 y actualización V4→V6 | ✅ Bloque 2 | `EstanciaFolioIT#instalacionLimpiaCompleta` + `ActualizacionV4V6IT` |
@@ -61,10 +62,10 @@ C-23/C-24 y el gate definitivo del Bloque 7.
 | C-14–C-17: UI operativa | ✅ Bloque 4 | rutas de estancias/limpieza; Angular 34/34 y build previo correcto |
 | C-18–C-20: aceptación y HU-15 | ✅ Bloque 5 | spec de estancia 4/4; Playwright Chromium 1/1; actualización <5 s |
 | C-21: cierre documental | ✅ Bloque 6 | `docs/verificacion-fase-c-bloque6.md` |
-| C-22: trazabilidad | ✅ Bloque 6 | 53 invariantes; evidencia C-01–C-20 y doble generación con SHA-256 idéntico |
-| S4: perfil, roles, bitácora y reportes base | ✅ integrado | `HuespedIT` 2/2, `AdministracionIT` 3/3, `ReportesIT` 2/2; Angular 63/63 |
+| C-22: trazabilidad | ✅ Bloque 6 | cierre histórico; matriz vigente de 56 invariantes |
+| S4: HU-09/HU-26/HU-27/HU-30 | ✅ aceptado | S4.1, S4.2 y S4.3; `docs/aceptacion-sprint4.md` |
 | Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ sin UI C | 8 archivos/12 tests; build producción 303.33 kB |
-| Matriz de trazabilidad generada (56 invariantes) | ✅ regenerada | `pms-generator` en `process-classes`; artefacto determinista |
+| Matriz de trazabilidad generada (56 invariantes) | ✅ Sprint 4 aceptado | generada desde `GeneradorTrazabilidad.java`; referencia HU-09/HU-26/HU-27/HU-30 y evidencia S4.1–S4.3 |
 | CI (PostgreSQL 16, matriz, Angular y gate de Failsafe) | ✅ escrito | `.github/workflows/ci.yml`; el gate exige reportes, total IT > 0 y `skipped = 0` |
 
 Evidencia histórica consolidada del 2026-11-29, no reejecutada en C-21/C-22:
@@ -110,9 +111,9 @@ regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 |---|---|
 | `pms-model` | `.ecore`, `.ocl` (especificación), `CatalogoInvariantes` (ejecución), `FactoryReservas`, `V`, fixture `.xmi` |
 | `pms-generator` | `GeneradorTrazabilidad` → `pms-docs/trazabilidad.md`; falla si OCL y Java divergen |
-| `pms-backend` | Spring Boot 3.5.3, Flyway V1–V6; salud, inventario, reservas/auth y diez endpoints operativos de estancia, folio y housekeeping |
-| `pms-frontend` | Angular 22 standalone: tablero, disponibilidad, salud, login, reservas, estancias y limpieza; JWT, polling HU-15 y Playwright |
-| `pms-docs` | matriz generada de 53 invariantes |
+| `pms-backend` | Spring Boot 3.5.3, Flyway V1–V9; salud, inventario, reservas/auth, operación S3 y API de Sprint 4 |
+| `pms-frontend` | Angular 22 standalone: operación hotelera, perfil, roles/usuarios, bitácora y reportes; JWT y Playwright |
+| `pms-docs` | matriz generada de 56 invariantes |
 | `docs/` | verificaciones de S0 y Fase C; ADR-001/002/003/004 |
 
 ## Decisiones vigentes
@@ -147,13 +148,19 @@ regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 - La matriz generada contiene 56 invariantes; D0.2 no modificó Ecore/OCL.
 - HU-07 sigue parcial: el tape chart es de consulta y el movimiento mediante
   drag-and-drop permanece pendiente por decisión explícita de alcance.
+- HU-18 no incluye precios diferenciados por fecha. También quedan pendientes
+  HU-10, HU-22 y HU-25.
+- La facturación fiscal y el historial de fuera de servicio no están
+  implementados. Los reportes históricos aplican el estado actual de OOS.
 - Estancia, folio, cargo y pago ya están persistidos por V5. Bloqueos y grupos
   siguen solo modelados (S7).
 - PostgreSQL rechaza la repetición de `(folio_id, operacion_id)` por tipo; el
   backend devuelve éxito para payload igual y `409` para payload diferente.
 - Los IT se desactivan en silencio sin PostgreSQL. Localmente hay que comprobar
   los XML de Failsafe; CI incorpora un gate que falla sin reportes, con total 0
-  o con algún omitido. La última evidencia aprobada es 50/50, `skipped = 0`.
+  o con algún omitido. La regresión histórica de Fase C fue 50/50,
+  `skipped = 0`; no se suma con escenarios focalizados posteriores como si
+  fueran casos únicos.
 - El workflow de CI está escrito, incluido el nuevo gate, pero no hay evidencia
   aportada de una ejecución en GitHub.
 - No hubo smoke HTTP real nuevo.
@@ -181,8 +188,9 @@ misma habitación y fechas muestra un `409`. La UI incorpora confirmación,
 check-in/out, estancias, folio, cobros simulados, housekeeping y, en la ficha,
 perfil del huésped y bitácora de la reserva.
 
-El siguiente trabajo es el **Bloque 7 (C-23/C-24)**; D y el trabajo transversal
-continúan después conforme al plan.
+Sprint 5 puede comenzar después del cierre de S4/M2, pero requiere autorización
+separada y no está iniciado ni planificado en este documento. C-23/C-24 y el
+gate definitivo de Fase C continúan pendientes.
 
 ### Fase 0 — Fundaciones de aplicación (sin UI) ✅ terminada el 2026-11-18
 
@@ -344,22 +352,22 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 - **C-18–C-20:** Playwright Chromium 1/1 y spec de estancia 4/4. HU-15 actualiza
   housekeeping cada 3 s, sin solapamiento, y mostró el cambio en menos de 5 s.
 - **C-21:** documentación consolidada.
-- **C-22:** matriz de 53 invariantes regenerada de forma determinista con estado
-  de Bloque 6/Fase C abierta y evidencia real de C-01–C-20.
+- **C-22:** en su cierre histórico se regeneró una matriz de 53 invariantes de
+  forma determinista; tras D0.1 el catálogo y la matriz vigentes tienen 56.
 
 ### Fase C — Bloque 7 (C-23/C-24) pendiente
 
 - Ejecutar y evaluar el gate definitivo sin reutilizar las cifras históricas
   como si fueran una corrida nueva.
 - No declarar Fase C completa antes de ese cierre.
-- La retención con TTL y DEC-04/ADR-004 permanecen como brecha explícita; también
-  quedan fuera facturación fiscal e integraciones externas.
+- La facturación fiscal y las integraciones externas permanecen fuera.
 
 ### Fase D — S6/S7: operación
 
 - Bloqueos de habitación (RN-01b) y grupos con cut-off (`minimoHabitaciones`).
 - Cierre del día (RN-11) y bloqueo de modificaciones retroactivas.
-- Retenciones de inventario con TTL de 10 minutos (CU-02) y job de liberación.
+- Retenciones de inventario con TTL de 10 minutos (CU-02) y job de liberación
+  ya se adelantaron y validaron en D0.1.
 - No-show nocturno (RN-08) y cargos automáticos.
 - Channel manager/OTA y pasarela de pago (integración, no construcción).
 - UI: tape chart arrastrable, cierre del día y panel de ocupación/ADR/RevPAR.
@@ -369,13 +377,13 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 - **Autenticación y permisos:** JWT y autorización por permiso ya existen;
   C-01 añade `RESERVA_CONFIRMAR`, C-06 completa 19 permisos y C-08–C-13 los
   aplican a la operación.
-- **Cobertura de invariantes:** el catálogo tiene 53 y los ocho añadidos en este
-  bloque cuentan con pruebas focalizadas. La matriz generada declara por
+- **Cobertura de invariantes:** el catálogo vigente tiene 56 y los ocho añadidos
+  para estancia/folio cuentan con pruebas focalizadas. La matriz generada declara por
   separado cobertura y brechas; el gate final sigue pendiente.
 - **CI real:** ejecutar el workflow en GitHub; hoy está escrito y el backend
   comprueba explícitamente que Failsafe produjo IT no omitidos.
-- **Migraciones:** V1–V6 son historia inmutable; todo cambio nuevo entra como
-  V7 o posterior.
+- **Migraciones:** V1–V9 son historia inmutable; todo cambio nuevo entra como
+  V10 o posterior.
 
 ### Decisiones resueltas antes de la Fase 0 (2026-11-18)
 
@@ -402,6 +410,52 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 
 
 ## Bitácora de cierres
+
+### Cierre S4.1 — 2026-11-29
+
+- Cerrado exclusivamente el correctivo de seguridad y administración HU-26.
+- PostgreSQL es autoridad de permisos en cada petición JWT; claims antiguos no
+  conservan permisos revocados ni acceso de usuarios desactivados.
+- Backend aplica mínimo privilegio a perfil, bitácora, reportes y administración;
+  protege SISTEMA y el último administrador mediante locks `rol → usuario`.
+- HU-26 incorpora alta/edición de usuarios, asignación de rol y estado, con
+  BCrypt y auditoría sin secretos; Angular sincroniza `/api/auth/sesion`.
+- Evidencia focalizada: backend 25/25, Angular 25/25 y build; PostgreSQL 11
+  escenarios distintos con 0 omitidos.
+- Sin V9: se reutiliza V1–V8 y el catálogo vigente de 19 permisos. S4.2,
+  Sprint 5 y C-23/C-24 permanecen fuera de alcance.
+
+### Cierre S4.2 — 2026-11-30
+
+- HU-09 usa únicamente estancias reales finalizadas para el historial, excluye
+  la reserva consultada y permite actualizar notas y preferencias con auditoría
+  redactada. V9 añade `huesped.preferencias`; RN-15 quedó sincronizada en Ecore,
+  OCL, catálogo Java y PostgreSQL.
+- HU-27 incorpora página/tamaño, filtros por actor y acción, orden estable y
+  metadatos de paginación, conservando `REPORTE_VER`, redacción e inmutabilidad.
+- HU-30 calcula ocupación, ADR y RevPAR por habitaciones-noche en el rango
+  semiabierto, separa datos reales/proyectados, usa ingresos de alojamiento sin
+  impuestos y con descuentos, fecha real de cancelación, canales y tendencias.
+  La disponibilidad histórica de fuera de servicio no puede reconstruirse: se
+  declara y aplica el estado actual.
+- Evidencia focalizada: backend 6/6, PostgreSQL 10/10 con 0 omitidos, modelo 5/5
+  y Angular 19/19; build de producción 377.28 kB y Flyway V1–V9. En ese punto
+  S4.3 aún permanecía pendiente.
+
+### Cierre S4.3 y aceptación de Sprint 4 — 2026-11-30
+
+- HU-09, HU-26, HU-27 y HU-30 Must quedan cumplidas y Sprint 4 aceptado.
+- Playwright Chromium ejecutó 4/4 escenarios de `sprint4.spec.ts`: usuarios y
+  revocación, perfil, bitácora y reportes.
+- La regresión independiente `flujo-hotel.spec.ts` pasó 1/1. No se suma con la
+  suite S4 como si fueran cinco escenarios únicos.
+- Una sesión emitida antes de retirar `REPORTE_VER` perdió acceso
+  inmediatamente; se observó HTTP 401 para la petición revocada y
+  `/api/auth/sesion` devolvió los permisos vigentes sin el retirado. La
+  diferencia 401/403 es semántica menor y no bloquea la aceptación.
+- M2 queda aprobado por el flujo operativo combinado de S3 + S4.
+- Fase C sigue abierta por C-23/C-24. Sprint 5 puede comenzar tras este cierre,
+  pero requiere autorización separada; no está iniciado ni se planifica aquí.
 
 ### Cierre S4 (integración) — 2026-11-29
 

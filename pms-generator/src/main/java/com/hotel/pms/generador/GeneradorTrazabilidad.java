@@ -27,7 +27,7 @@ import com.hotel.pms.modelo.validacion.Invariante;
  * matriz publicada nunca describe un estado que el código no tenga. Las
  * columnas de base de datos y de prueba se declaran aquí porque son decisiones
  * de implementación (no derivables del OCL) y se contrastan con las
- * migraciones {@code V1}–{@code V8}.</p>
+     * migraciones {@code V1}–{@code V9}.</p>
  */
 public final class GeneradorTrazabilidad {
 
@@ -48,7 +48,7 @@ public final class GeneradorTrazabilidad {
             Map.entry("entradaCompleta", "`bitacora_cambio_real` + trigger"),
             Map.entry("modificacionesAuditadas", "trigger append-only (parcial)"),
             Map.entry("consentimientoAntesDeTratar", "`huesped_consentimiento`"),
-            Map.entry("derechoDeSupresion", "`huesped_supresion`"),
+            Map.entry("derechoDeSupresion", "`huesped_supresion` (notas y preferencias, V9)"),
             Map.entry("correoValido", "`huesped_correo`"),
             Map.entry("fechasCoherentes", "`reserva_fechas`"),
             Map.entry("codigoConfirmacionUnico", "`codigo_confirmacion` UNIQUE"),
@@ -146,8 +146,10 @@ public final class GeneradorTrazabilidad {
                             + "`OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId`"),
             Map.entry("entradaCompleta", "`AdministracionIT#bitacoraRegistraCambioDePermisos`"),
             Map.entry("modificacionesAuditadas", "`ReservaIT#modificarRecalcula`"),
-            Map.entry("consentimientoAntesDeTratar", "`HuespedIT#consentimientoAntesDeTratar`"),
-            Map.entry("derechoDeSupresion", "`HuespedIT#consentimientoAntesDeTratar`"),
+            Map.entry("consentimientoAntesDeTratar",
+                    "`HuespedIT#consentimientoAntesDeTratar`; `PrivacidadHuespedTest`"),
+            Map.entry("derechoDeSupresion",
+                    "`HuespedIT#consentimientoAntesDeTratar`; `PrivacidadHuespedTest`"),
             Map.entry("correoValido", "`HuespedIT#consentimientoAntesDeTratar`"));
 
     /** Evidencia transversal implementada; no sustituye la cobertura por invariante. */
@@ -189,9 +191,20 @@ public final class GeneradorTrazabilidad {
                     "`CalendarioControllerTest`, `CalendarioServiceTest`, `CalendarioIT`; "
                             + "`TarifaControllerTest`, `InventarioServiceTest`, `InventarioServiceIT`, "
                             + "`TarifasPreciosIT`; `calendario.component.spec.ts`, "
-                            + "`calendario.service.spec.ts`, `tarifas.component.spec.ts`, "
-                            + "`tarifa.service.spec.ts` (gates: backend 13/13; Angular 9/9 + build; "
-                            + "PostgreSQL 13 escenarios/0 omitidos; subset V8 4/4)"));
+                             + "`calendario.service.spec.ts`, `tarifas.component.spec.ts`, "
+                             + "`tarifa.service.spec.ts` (gates: backend 13/13; Angular 9/9 + build; "
+                            + "PostgreSQL 13 escenarios/0 omitidos; subset V8 4/4)"),
+            new EvidenciaFaseC("S4.1", "HU-26",
+                    "JWT de identidad con permisos recargados desde PostgreSQL; administración de "
+                            + "usuarios/roles; anti-escalación; protección de último administrador y `SISTEMA`",
+                    "backend 25/25; Angular 25/25; PostgreSQL 11 escenarios distintos/0 omitidos"),
+            new EvidenciaFaseC("S4.2", "HU-09; HU-27; HU-30; RN-12; RN-15",
+                    "perfil e historial de estancias, notas/preferencias y Flyway V9; bitácora paginada "
+                            + "y redactada; indicadores por habitaciones-noche reales/proyectadas",
+                    "backend 6/6; PostgreSQL 10/10 (`skipped=0`); modelo 5/5; Angular 19/19"),
+            new EvidenciaFaseC("S4.3 / M2", "HU-09; HU-26; HU-27; HU-30",
+                    "aceptación integral de Sprint 4 y regresión del flujo operativo S3",
+                    "`sprint4.spec.ts` 4/4; `flujo-hotel.spec.ts` 1/1 (Chromium)"));
 
     private GeneradorTrazabilidad() {
     }
@@ -261,9 +274,9 @@ public final class GeneradorTrazabilidad {
                 .append("> Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.\n\n");
 
         sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)\n");
-        sb.append("- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta "
+        sb.append("- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; Sprint 4 aceptado "
+                + "(HU-09, HU-26, HU-27 y HU-30) y M2 aprobado; HU-07 cubierta solo para consulta "
                 + "(movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; "
-                + "D1/S4 parcial: administración, reportes, bitácora y perfil integrados; "
                 + "Fase C continúa abierta\n");
         sb.append("- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)\n");
         sb.append("- **Especificación:** `reservas.ocl` (")
@@ -271,9 +284,10 @@ public final class GeneradorTrazabilidad {
                 .append(new LinkedHashSet<>(contextos.values()).size()).append(" contextos)\n");
         sb.append("- **Implementación:** `CatalogoInvariantes` (")
                 .append(catalogo.size()).append(" validadores Java)\n");
-        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V8`"
+        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V9`"
                 + " (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, "
-                + "`V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`)\n\n");
+                + "`V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`, "
+                + "`V9__preferencias_huesped.sql`)\n\n");
 
         sb.append("## Resumen de enforcement\n\n");
         sb.append("| Mecanismo | Invariantes | Cobertura |\n|---|---:|---:|\n");

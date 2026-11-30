@@ -3,7 +3,6 @@ package com.hotel.pms.seguridad;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
-import java.util.List;
 import java.util.UUID;
 
 import javax.crypto.SecretKey;
@@ -33,21 +32,22 @@ public class JwtService {
         return Jwts.builder()
                 .subject(usuario.nombreUsuario())
                 .id(usuario.id().toString())
-                .claim("permisos", usuario.permisos())
                 .issuedAt(Date.from(ahora))
                 .expiration(Date.from(ahora.plusMillis(VIGENCIA_MS)))
                 .signWith(clave)
                 .compact();
     }
 
-    @SuppressWarnings("unchecked")
-    public UsuarioAutenticado validar(String token) {
+    public IdentidadToken validar(String token) {
         Jws<Claims> jws = Jwts.parser().verifyWith(clave).build().parseSignedClaims(token);
         Claims datos = jws.getPayload();
-        List<String> permisos = (List<String>) datos.get("permisos", List.class);
-        return new UsuarioAutenticado(
-                UUID.fromString(datos.getId()),
-                datos.getSubject(),
-                permisos == null ? List.of() : permisos);
+        if (datos.getId() == null || datos.getSubject() == null || datos.getSubject().isBlank()) {
+            throw new IllegalArgumentException("Token sin identidad");
+        }
+        return new IdentidadToken(UUID.fromString(datos.getId()), datos.getSubject());
+    }
+
+    /** La firma solo transporta identidad; los permisos nunca se toman del JWT. */
+    public record IdentidadToken(UUID id, String nombreUsuario) {
     }
 }

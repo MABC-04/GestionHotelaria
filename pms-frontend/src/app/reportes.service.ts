@@ -8,6 +8,19 @@ export interface CanalIndicador {
   canal: string;
   reservas: number;
   ingresos: number;
+  habitacionesNocheReales: number;
+  habitacionesNocheProyectadas: number;
+  ingresoAlojamientoReal: number;
+  ingresoAlojamientoProyectado: number;
+}
+
+export interface TendenciaIndicador {
+  fecha: string;
+  habitacionesNocheDisponibles: number;
+  habitacionesNocheReales: number;
+  habitacionesNocheProyectadas: number;
+  ingresoAlojamientoReal: number;
+  ingresoAlojamientoProyectado: number;
 }
 
 export interface Indicadores {
@@ -22,6 +35,15 @@ export interface Indicadores {
   revpar: number;
   cancelaciones: number;
   porCanal: CanalIndicador[];
+  habitacionesNocheDisponibles: number;
+  habitacionesNocheReales: number;
+  habitacionesNocheProyectadas: number;
+  ingresoAlojamientoReal: number;
+  ingresoAlojamientoProyectado: number;
+  ingresosIncluyenImpuestos: boolean;
+  descuentosAplicados: boolean;
+  criterioFueraDeServicio: string;
+  tendencias: TendenciaIndicador[];
 }
 
 @Injectable({ providedIn: 'root' })

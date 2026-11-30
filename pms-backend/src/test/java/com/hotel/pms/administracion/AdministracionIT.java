@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.hotel.pms.comun.AccesoDenegadoException;
 import com.hotel.pms.comun.ReglaNegocioException;
@@ -37,6 +40,8 @@ class AdministracionIT {
     private static final String USUARIO = entorno("PMS_DB_USER", "postgres");
     private static final String CLAVE = entorno("PMS_DB_PASSWORD", "postgres");
     private static final UUID ROL_GERENTE = UUID.fromString("00000000-0000-0000-0000-000000000701");
+    private static final UUID ROL_RECEPCION = UUID.fromString("00000000-0000-0000-0000-000000000702");
+    private static final UUID ROL_LIMPIEZA = UUID.fromString("00000000-0000-0000-0000-000000000704");
     private static final UUID GERENTE = UUID.fromString("00000000-0000-0000-0000-000000000801");
 
     private static final UsuarioAutenticado ADMIN = new UsuarioAutenticado(GERENTE, "gerente", Permisos.VALIDOS);
@@ -48,6 +53,7 @@ class AdministracionIT {
     private static HikariDataSource pool;
     private static RolService roles;
     private static BitacoraService bitacora;
+    private static TransactionTemplate transaccion;
 
     static boolean postgresDisponible() {
         try (Connection c = DriverManager.getConnection(URL, USUARIO, CLAVE)) {
@@ -87,6 +93,7 @@ class AdministracionIT {
         JdbcClient jdbc = JdbcClient.create(pool);
         roles = new RolService(jdbc);
         bitacora = new BitacoraService(jdbc);
+        transaccion = new TransactionTemplate(new DataSourceTransactionManager(pool));
     }
 
     @AfterAll
@@ -117,28 +124,29 @@ class AdministracionIT {
     @Test
     @DisplayName("Cambiar permisos de un rol exige USUARIO_ADMINISTRAR y queda en bitácora")
     void bitacoraRegistraCambioDePermisos() {
-        RolDto actualizado = roles.cambiarPermisos(ROL_GERENTE,
-                new CambiarPermisosRequest(List.of("RESERVA_CREAR")), ADMIN);
+        RolDto actualizado = tx(() -> roles.cambiarPermisos(ROL_RECEPCION,
+                new CambiarPermisosRequest(List.of("RESERVA_CREAR")), ADMIN));
 
         assertEquals(List.of("RESERVA_CREAR"), actualizado.permisos());
-        assertEquals(1, bitacora.listar("rol", ROL_GERENTE, null, null, 50).size());
-        BitacoraDto entrada = bitacora.listar("rol", ROL_GERENTE, null, null, 50).get(0);
+        assertEquals(1, bitacora.listar("rol", ROL_RECEPCION, null, null, 50).size());
+        BitacoraDto entrada = bitacora.listar("rol", ROL_RECEPCION, null, null, 50).get(0);
         assertEquals("PERMISOS", entrada.accion());
         assertEquals("gerente", entrada.usuario());
         assertEquals("permisos", entrada.campo());
         assertTrue(entrada.valorNuevo().contains("RESERVA_CREAR"));
 
-        assertThrows(AccesoDenegadoException.class, () -> roles.cambiarPermisos(ROL_GERENTE,
-                new CambiarPermisosRequest(Permisos.VALIDOS), SIN_ADMIN));
-        assertThrows(ReglaNegocioException.class, () -> roles.cambiarPermisos(ROL_GERENTE,
-                new CambiarPermisosRequest(List.of("NO_EXISTE")), ADMIN));
+        assertThrows(AccesoDenegadoException.class, () -> tx(() -> roles.cambiarPermisos(ROL_GERENTE,
+                new CambiarPermisosRequest(Permisos.VALIDOS), SIN_ADMIN)));
+        assertThrows(ReglaNegocioException.class, () -> tx(() -> roles.cambiarPermisos(ROL_GERENTE,
+                new CambiarPermisosRequest(List.of("NO_EXISTE")), ADMIN)));
     }
 
     @Test
     @DisplayName("La bitácora es append-only a nivel de base de datos")
     void bitacoraInmutable() {
-        roles.cambiarPermisos(ROL_GERENTE, new CambiarPermisosRequest(List.of("REPORTE_VER")), ADMIN);
-        UUID id = bitacora.listar("rol", ROL_GERENTE, null, null, 10).get(0).id();
+        tx(() -> roles.cambiarPermisos(
+                ROL_LIMPIEZA, new CambiarPermisosRequest(List.of("REPORTE_VER")), ADMIN));
+        UUID id = bitacora.listar("rol", ROL_LIMPIEZA, null, null, 10).get(0).id();
 
         SQLException error = assertThrows(SQLException.class, () -> {
             try (Connection c = pool.getConnection();
@@ -150,8 +158,65 @@ class AdministracionIT {
         assertTrue(error.getMessage().contains("append-only"), error.getMessage());
     }
 
+    @Test
+    @DisplayName("HU-27: pagina y filtra por actor/acción con orden estable y redacción")
+    void consultaBitacoraPaginadaRedactada() {
+        UUID entidad = UUID.randomUUID();
+        insertarBitacora(UUID.fromString("ffffffff-ffff-ffff-ffff-fffffffffff1"), entidad,
+                "notas", "secreto viejo", "secreto nuevo", "MODIFICAR",
+                OffsetDateTime.parse("2026-11-20T10:00:00Z"));
+        insertarBitacora(UUID.fromString("ffffffff-ffff-ffff-ffff-fffffffffff2"), entidad,
+                "estado", "PENDIENTE", "CONFIRMADA", "MODIFICAR",
+                OffsetDateTime.parse("2026-11-20T10:00:00Z"));
+        insertarBitacora(UUID.fromString("ffffffff-ffff-ffff-ffff-fffffffffff3"), entidad,
+                "estado", "CONFIRMADA", "CANCELADA", "CANCELAR",
+                OffsetDateTime.parse("2026-11-21T10:00:00Z"));
+
+        PaginaBitacoraDto primera = bitacora.listar(
+                "reserva", entidad, null, null, " GERENTE ", "MODIFICAR", 0, 1);
+        PaginaBitacoraDto segunda = bitacora.listar(
+                "reserva", entidad, null, null, "gerente", "MODIFICAR", 1, 1);
+
+        assertEquals(2, primera.totalElementos());
+        assertEquals(2, primera.totalPaginas());
+        assertEquals("estado", primera.contenido().get(0).campo(),
+                "a igual fecha debe desempatar por UUID descendente");
+        assertEquals("notas", segunda.contenido().get(0).campo());
+        assertEquals("[REDACTADO]", segunda.contenido().get(0).valorAnterior());
+        assertEquals("[REDACTADO]", segunda.contenido().get(0).valorNuevo());
+        assertTrue(primera.primera());
+        assertTrue(segunda.ultima());
+    }
+
     private static String entorno(String nombre, String porDefecto) {
         String valor = System.getenv(nombre);
         return valor == null || valor.isBlank() ? porDefecto : valor;
+    }
+
+    private static <T> T tx(java.util.function.Supplier<T> accion) {
+        return transaccion.execute(estado -> accion.get());
+    }
+
+    private static void insertarBitacora(UUID id, UUID entidadId, String campo,
+            String anterior, String nuevo, String accion, OffsetDateTime fecha) {
+        try (Connection c = pool.getConnection();
+                var ps = c.prepareStatement("""
+                        INSERT INTO bitacora
+                            (id, usuario_id, entidad, entidad_id, campo,
+                             valor_anterior, valor_nuevo, accion, fecha)
+                        VALUES (?, ?, 'reserva', ?, ?, ?, ?, ?, ?)
+                        """)) {
+            ps.setObject(1, id);
+            ps.setObject(2, GERENTE);
+            ps.setObject(3, entidadId);
+            ps.setString(4, campo);
+            ps.setString(5, anterior);
+            ps.setString(6, nuevo);
+            ps.setString(7, accion);
+            ps.setObject(8, fecha);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

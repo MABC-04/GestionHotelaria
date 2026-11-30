@@ -3,6 +3,50 @@
 Todas las fechas están en ISO 8601. El proyecto sigue un versionado
 `MAJOR.MINOR.PATCH` con hitos por entrega.
 
+## [Sin publicar] — 2026-11-30 — Sprint 4 aceptado sobre V1–V9
+
+### Añadido
+
+- HU-09: perfil con historial derivado de estancias reales finalizadas,
+  actualización de notas y preferencias y auditoría redactada.
+- HU-26: ciclo de usuarios y roles sobre 19 permisos, BCrypt, anti-escalación,
+  protección de `SISTEMA` y del último administrador.
+- HU-27: bitácora inmutable con filtros por entidad, fechas, actor y acción,
+  paginación, orden estable y redacción.
+- HU-30: ocupación, ADR y RevPAR por habitaciones-noche, separación
+  real/proyectada, ingreso de alojamiento neto de descuento y sin
+  impuestos/cargos, cancelación por fecha, canales y tendencias.
+- V9 añade `huesped.preferencias`; Flyway vigente queda en V1–V9.
+
+### Seguridad
+
+- El JWT transporta solo identidad; usuario y permisos se recargan de
+  PostgreSQL en cada petición.
+- La aceptación E2E revocó `REPORTE_VER` a una sesión anterior y negó el acceso
+  inmediatamente. Se observó HTTP 401 —diferencia semántica menor no
+  bloqueante— y `/api/auth/sesion` reflejó el permiso retirado.
+
+### Verificado
+
+- S4.1: backend 25/25, Angular 25/25 y 11 escenarios PostgreSQL distintos con
+  0 omitidos.
+- S4.2: backend 6/6, PostgreSQL 10/10 (`skipped=0`), modelo 5/5, Angular 19/19
+  y build de producción 377.28 kB.
+- S4.3: Playwright Chromium 4/4 para Sprint 4; regresión independiente
+  `flujo-hotel` 1/1. No se suman como cinco escenarios únicos.
+- HU-09, HU-26, HU-27 y HU-30 Must aceptadas. M2 aprobado por el flujo
+  operativo S3 + S4.
+
+### Limitaciones y pendiente
+
+- El histórico de fuera de servicio no se puede reconstruir: HU-30 usa el
+  estado actual.
+- Fase C sigue abierta por C-23/C-24 y el gate definitivo del Bloque 7.
+- Pendientes HU-07 drag-and-drop, HU-18 precios diferenciados por fecha,
+  HU-10/HU-22/HU-25, facturación fiscal e historial OOS.
+- Sprint 5 puede comenzar al haber cerrado S4/M2, pero requiere autorización
+  separada; no está iniciado ni se planifica en este cambio.
+
 ## [0.2.0] — 2026-11-29 — Sprint 4 integrado sobre V1–V8
 
 Tras alinear `master` con `origin/master` se portaron los módulos del Sprint 4

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,10 +25,11 @@ import com.hotel.pms.comun.ReglaNegocioException;
 import com.hotel.pms.seguridad.JwtService;
 import com.hotel.pms.seguridad.Permisos;
 import com.hotel.pms.seguridad.UsuarioAutenticado;
+import com.hotel.pms.seguridad.UsuarioDetailsService;
 
 /** Contrato HTTP de roles, usuarios y permisos (HU-26). */
 @WebMvcTest({RolController.class, PermisosController.class})
-@WithMockUser
+@WithMockUser(authorities = "USUARIO_ADMINISTRAR")
 class RolControllerTest {
 
     private static final UUID ROL = UUID.fromString("00000000-0000-0000-0000-000000000701");
@@ -41,7 +41,7 @@ class RolControllerTest {
     private JwtService jwt;
 
     @MockitoBean
-    private UserDetailsService usuarios;
+    private UsuarioDetailsService usuarios;
 
     @MockitoBean
     private RolService servicio;

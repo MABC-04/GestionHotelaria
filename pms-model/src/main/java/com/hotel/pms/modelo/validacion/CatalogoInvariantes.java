@@ -744,9 +744,12 @@ public final class CatalogoInvariantes {
 
     private static void derechoDeSupresion(ModeloReservas m, Reporte r) {
         for (EObject h : m.de("Huesped")) {
-            if (bool(h, "solicitudSupresion") && (!bool(h, "datosAnonimizados") || !vacio(texto(h, "notas")))) {
+            if (bool(h, "solicitudSupresion")
+                    && (!bool(h, "datosAnonimizados")
+                            || !vacio(texto(h, "notas"))
+                            || !vacio(texto(h, "preferencias")))) {
                 r.agregar("RN-15", "derechoDeSupresion", h,
-                        "La solicitud de supresión exige anonimizar y borrar las notas");
+                        "La solicitud de supresión exige anonimizar y borrar las notas y preferencias");
             }
         }
     }

@@ -6,7 +6,7 @@ catálogo de invariantes OCL y un esquema PostgreSQL que impide vender dos veces
 la misma habitación.
 
 Este repositorio partió de la **entrega 1 (Sprints 0-2)** y ha avanzado hasta
-el **Bloque 6 de Fase C (C-00–C-22)** del plan
+el **Sprint 4 aceptado** y el **Bloque 6 de Fase C (C-00–C-22)** del plan
 [`pms-reservas-plan-build.md`](pms-reservas-plan-build.md), derivado del
 [`analisis_sistema_reservas_hotel.md`](analisis_sistema_reservas_hotel.md).
 
@@ -18,9 +18,9 @@ el **Bloque 6 de Fase C (C-00–C-22)** del plan
 
 | Criterio de done de S0 | Estado |
 |---|:---:|
-| Último reactor completo registrado | ✅ modelo 21/21, backend 17/17, IT 50/50 (`skipped=0`) |
+| Regresión histórica de Fase C | ✅ modelo 21/21, backend 17/17, IT 50/50 (`skipped=0`) |
 | El fixture produce exactamente 2 violaciones | ✅ `FixtureValidacionTest` |
-| El esquema V1–V6 se aplica sin errores en PostgreSQL 16 | ✅ verificado en PostgreSQL 16.16 local |
+| Esquema vigente | ✅ Flyway V1–V9 |
 | `rh_sin_solape` rechaza un insert solapado | ✅ `SinSolapamientoIT` |
 | Endpoint `/health` funcionando | ✅ `SaludControllerTest` |
 | Matriz de trazabilidad generada automáticamente | ✅ `pms-generator` |
@@ -28,13 +28,18 @@ el **Bloque 6 de Fase C (C-00–C-22)** del plan
 Además: 100 hilos → 1 confirmación y 99 `SQLState 23P01`; ciclo operativo de
 confirmación, RN-05/RN-06, check-in, estancia, folio, cargos/pagos simulados,
 check-out con comprobante interno no fiscal y housekeeping; frontend Angular y
-aceptación Playwright en Chromium. La matriz conserva 53 invariantes y el
-catálogo 19 permisos. C-00–C-22 y el Bloque 6 están cerrados; **Fase C no está
-completa** antes de C-23/C-24 y el gate definitivo del Bloque 7.
+aceptación Playwright en Chromium. Sprint 4 acepta HU-09, HU-26, HU-27 y HU-30:
+perfil e historial real, usuarios/roles, bitácora y métricas. La matriz conserva
+56 invariantes y el catálogo 19 permisos. C-00–C-22 y el Bloque 6 están
+cerrados; **Fase C no está completa** antes de C-23/C-24 y el gate definitivo
+del Bloque 7.
 
 El detalle de S0 está en [`docs/verificacion-s0.md`](docs/verificacion-s0.md);
 la consolidación documental más reciente está en
-[`docs/verificacion-fase-c-bloque6.md`](docs/verificacion-fase-c-bloque6.md).
+[`docs/verificacion-fase-c-bloque6.md`](docs/verificacion-fase-c-bloque6.md);
+la aceptación y el contrato de Sprint 4 están en
+[`docs/aceptacion-sprint4.md`](docs/aceptacion-sprint4.md) y
+[`docs/api-sprint4.md`](docs/api-sprint4.md).
 
 ## Stack
 
@@ -95,7 +100,7 @@ versionar ni reutilizar contraseñas de ejemplo.
 # compilar modelo, generar trazabilidad, pruebas y verificación
 .\mvnw.cmd verify
 
-# arrancar la API (aplica V1–V6 automáticamente con Flyway)
+# arrancar la API (aplica V1–V9 automáticamente con Flyway)
 .\mvnw.cmd -pl pms-backend spring-boot:run
 
 # o con el jar ejecutable que produce el build
@@ -131,6 +136,8 @@ Endpoints:
 - `GET /health` — sonda de negocio (estado de la aplicación y de la base).
 - `GET /actuator/health` — sonda estándar de Spring Boot.
 - `POST /api/auth/login` — autenticación JWT.
+- `GET /api/auth/sesion` — identidad y permisos vigentes recargados de
+  PostgreSQL.
 - `/api/propiedad`, `/api/habitaciones`, `/api/tarifas`,
   `/api/disponibilidad` y `/api/tablero` — consulta operativa.
 - `/api/reservas` y `POST /api/reservas/{id}/confirmar` — ciclo de reservas,
@@ -155,17 +162,25 @@ Los movimientos usan `operacionId`: payload igual devuelve éxito idempotente y
 payload distinto produce conflicto. Locks y restricciones de V1/V5 resuelven
 las carreras; las excepciones de check-in/check-out exigen permiso y evidencia.
 
+Sprint 4 añade perfil (`GET`/`PUT /api/reservas/{id}/perfil`), administración
+de roles y usuarios (`/api/roles`, `/api/usuarios`, `/api/permisos`), bitácora
+paginada (`GET /api/bitacora`) y métricas
+(`GET /api/reportes/indicadores`). El JWT transporta solo identidad: cada
+petición recarga usuario y permisos desde PostgreSQL, por lo que una revocación
+se aplica a una sesión ya emitida. Véase el contrato completo en
+[`docs/api-sprint4.md`](docs/api-sprint4.md).
+
 ### Pruebas
 
 | Test | Qué demuestra |
 |---|---|
 | `MetamodeloTest` | 24 clases, 12 enums, 5 tipos, referencias y opuestos resueltos |
-| `CatalogoOclTest` | 53 invariantes sin deriva entre OCL y Java |
+| `CatalogoOclTest` | 56 invariantes sin deriva entre OCL y Java |
 | `FaseCModeloTest` | ocho invariantes nuevas y refuerzos RN-02/RN-07 |
 | `FixtureValidacionTest` | exactamente 2 violaciones (memoria y `.xmi`) |
 | `SaludControllerTest` | `/health` responde sin base de datos |
 | `SinSolapamientoIT` | esquema, `rh_sin_solape` y 100 hilos concurrentes |
-| `EstanciaFolioIT` | V1–V6 y garantías SQL de estancia, folio y cobros |
+| `EstanciaFolioIT` | garantías SQL de estancia, folio y cobros introducidas en V5–V6 |
 | `ActualizacionV4V6IT` | actualización V4→V6 sin pérdida del dato sentinela |
 | `OperacionHotelIT` | 9 casos de check-in/out, folio, idempotencia, excepciones y housekeeping |
 
@@ -203,18 +218,21 @@ cd pms-frontend
 npm.cmd run e2e -- --project=chromium
 ```
 
-No reutilices el clúster de desarrollo para el E2E. La evidencia aprobada es
-Chromium 1/1; HU-15 observó el cambio de housekeeping sin recarga en menos de
-5 s mediante polling cada 3 s.
+No reutilices el clúster de desarrollo para el E2E. La evidencia de S4.3 es
+Chromium 4/4 para los escenarios de Sprint 4 y 1/1 para la regresión
+`flujo-hotel`; son suites distintas y no se presentan como cinco escenarios
+únicos. La revocación de permisos negó inmediatamente una petición de la sesión
+anterior con HTTP 401 y `/api/auth/sesion` reflejó el permiso retirado. El 401,
+en vez de 403, es una diferencia semántica menor no bloqueante.
 
 ## Modelo y OCL
 
 - `pms-model/src/main/resources/model/reservas.ecore`: 24 clases, 12
   enumeraciones, 5 tipos de dato (`UUID`, `Decimal`, `EDate`, `EDateTime`,
   `Hora`) y 19 permisos.
-- `pms-model/src/main/resources/model/reservas.ocl`: 53 invariantes en Complete
+- `pms-model/src/main/resources/model/reservas.ocl`: 56 invariantes en Complete
   OCL, agrupadas por regla de negocio (RN-01 a RN-15) y por el núcleo del §4.2.
-- `pms-model/.../CatalogoInvariantes.java`: ejecución de esas 53 reglas.
+- `pms-model/.../CatalogoInvariantes.java`: ejecución de esas 56 reglas.
 
 El motor OCL clásico de Maven Central **no soporta comparaciones sobre
 `EDate`**. La especificación se mantiene en OCL y la ejecución en Java, con un
@@ -231,6 +249,10 @@ Se regenera sola en cada build. Manualmente:
 
 Resultado: [`pms-docs/trazabilidad.md`](pms-docs/trazabilidad.md).
 
+La matriz conserva 56 invariantes y referencia la aceptación de HU-09, HU-26,
+HU-27 y HU-30. Su fuente es `GeneradorTrazabilidad.java`; el Markdown generado
+no debe corregirse a mano.
+
 ## Decisiones de arquitectura
 
 - [ADR-001 — Modelo Ecore dinámico durante el Sprint 0](docs/adr/ADR-001-modelo-ecore-dinamico.md)
@@ -240,16 +262,22 @@ Resultado: [`pms-docs/trazabilidad.md`](pms-docs/trazabilidad.md).
 
 ## Alcance y siguientes pasos
 
-**Incluido:** S0–S2, fases 0/A/B y C-00–C-22. Están operativos confirmación,
+**Incluido:** S0–S4, fases 0/A/B y C-00–C-22. Están operativos confirmación,
 RN-05/RN-06, estancia, folio, cobros simulados, check-out, comprobante interno,
-housekeeping y sus rutas Angular. Evidencia histórica consolidada, sin
-reejecutarla en C-21/C-22: modelo 21/21, backend 17/17, IT 50/50 sin omitidos,
-Angular 34/34, spec de estancia 4/4, E2E 1/1 y builds previos exitosos.
+housekeeping, perfil de huésped, usuarios/roles, bitácora y reportes. S4.1
+registró backend 25/25, Angular 25/25 y 11 escenarios PostgreSQL distintos sin
+omitidos. S4.2 registró backend 6/6, PostgreSQL 10/10 (`skipped=0`), modelo 5/5,
+Angular 19/19 y build de 377.28 kB. S4.3 registró Playwright Chromium 4/4 y la
+regresión separada `flujo-hotel` 1/1. M2 queda aprobado por el flujo operativo
+de S3 + S4.
 
-**Pendiente:** Bloque 7 (C-23/C-24) y su gate definitivo; retenciones con TTL y
-resolución de DEC-04/ADR-004; facturación fiscal; integraciones externas
-(OTA/pasarela); bloqueos, grupos/cupos y fases siguientes. Los pagos actuales
-son simulados y el comprobante no tiene validez fiscal.
+**Pendiente:** Bloque 7 (C-23/C-24) y su gate definitivo; HU-07 drag-and-drop;
+HU-18 precios diferenciados por fecha; HU-10/HU-22/HU-25; facturación fiscal;
+historial de fuera de servicio; integraciones externas (OTA/pasarela), bloqueos
+y grupos/cupos. Los pagos
+actuales son simulados y el comprobante no tiene validez fiscal. Sprint 5 puede
+comenzar al haber cerrado S4/M2, previa autorización separada, pero **no está
+iniciado ni se planifica aquí**.
 
 El detalle de sprints, riesgos y criterios de M2-M4 está en el
 [plan de build](pms-reservas-plan-build.md).

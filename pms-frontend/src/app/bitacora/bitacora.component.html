@@ -5,10 +5,18 @@
 />
 
 <section class="panel">
-  <form class="filtros" (submit)="consultar(); $event.preventDefault()">
+  <form class="filtros" (submit)="consultar(0); $event.preventDefault()">
     <label class="campo">
       <span>Entidad</span>
       <input type="text" [value]="entidad()" (input)="cambiarEntidad($event)" placeholder="Ej.: reserva" />
+    </label>
+    <label class="campo">
+      <span>Actor</span>
+      <input type="text" [value]="actor()" (input)="cambiarActor($event)" placeholder="Ej.: recepcion" />
+    </label>
+    <label class="campo">
+      <span>Acción</span>
+      <input type="text" [value]="accion()" (input)="cambiarAccion($event)" placeholder="Ej.: MODIFICAR" />
     </label>
     <label class="campo">
       <span>Desde</span>
@@ -19,8 +27,13 @@
       <input type="date" [value]="hasta()" (input)="cambiarHasta($event)" />
     </label>
     <label class="campo">
-      <span>Límite</span>
-      <input type="number" min="1" [value]="limite()" (input)="cambiarLimite($event)" />
+      <span>Resultados por página</span>
+      <select [value]="tamano()" (change)="cambiarTamano($event)">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
     </label>
     <button class="boton" type="submit" [disabled]="cargando()">
       {{ cargando() ? 'Consultando…' : 'Filtrar' }}
@@ -29,7 +42,7 @@
 </section>
 
 @if (error(); as mensaje) {
-  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+  <app-aviso tipo="error" aria-live="polite">{{ mensaje }}</app-aviso>
 }
 
 @if (cargando()) {
@@ -60,5 +73,16 @@
         }
       </tbody>
     </table>
+    @if (pagina(); as p) {
+      <nav class="paginacion" aria-label="Paginación de la bitácora">
+        <button class="boton boton--suave" type="button" [disabled]="p.primera || cargando()"
+          (click)="consultar(p.pagina - 1)">Anterior</button>
+        <span aria-live="polite">
+          Página {{ p.totalPaginas === 0 ? 0 : p.pagina + 1 }} de {{ p.totalPaginas }} · {{ resumenPagina() }}
+        </span>
+        <button class="boton boton--suave" type="button" [disabled]="p.ultima || cargando()"
+          (click)="consultar(p.pagina + 1)">Siguiente</button>
+      </nav>
+    }
   </section>
 }

@@ -14,17 +14,17 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.hotel.pms.comun.RecursoNoEncontradoException;
 import com.hotel.pms.seguridad.JwtService;
+import com.hotel.pms.seguridad.UsuarioDetailsService;
 
 /** Contrato HTTP del perfil de huésped (HU-09). */
 @WebMvcTest(HuespedController.class)
-@WithMockUser
+@WithMockUser(authorities = "ESTANCIA_LEER")
 class HuespedControllerTest {
 
     private static final UUID RESERVA = UUID.fromString("00000000-0000-0000-0000-000000000901");
@@ -36,17 +36,16 @@ class HuespedControllerTest {
     private JwtService jwt;
 
     @MockitoBean
-    private UserDetailsService usuarios;
+    private UsuarioDetailsService usuarios;
 
     @MockitoBean
     private HuespedService servicio;
 
     @Test
-    @DisplayName("GET /api/reservas/{id}/perfil devuelve notas e historial")
+    @DisplayName("GET /api/reservas/{id}/perfil devuelve la vista mínima sin contacto ni documento")
     void perfil() throws Exception {
         when(servicio.perfil(RESERVA)).thenReturn(new HuespedPerfilDto(
-                UUID.randomUUID(), "Ana Torres", "ana@example.com", "123456789", "12345678A", "DNI",
-                "Prefiere habitación tranquila", true, LocalDate.of(2026, 1, 5), false, false, false,
+                "Ana Torres", "Prefiere habitación tranquila", true, false, false,
                 List.of(new EstanciaAnteriorDto("ABC12345", LocalDate.of(2026, 1, 10),
                         LocalDate.of(2026, 1, 13), "FINALIZADA", "101", new BigDecimal("348.00")))));
 
@@ -55,6 +54,10 @@ class HuespedControllerTest {
                 .andExpect(jsonPath("$.nombre").value("Ana Torres"))
                 .andExpect(jsonPath("$.notas").value("Prefiere habitación tranquila"))
                 .andExpect(jsonPath("$.consentimientoDatos").value(true))
+                .andExpect(jsonPath("$.correo").doesNotExist())
+                .andExpect(jsonPath("$.telefono").doesNotExist())
+                .andExpect(jsonPath("$.documento").doesNotExist())
+                .andExpect(jsonPath("$.tipoDocumento").doesNotExist())
                 .andExpect(jsonPath("$.estanciasAnteriores[0].numeroHabitacion").value("101"))
                 .andExpect(jsonPath("$.estanciasAnteriores[0].total").value(348.00));
     }

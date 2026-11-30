@@ -21,9 +21,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String PREFIJO = "Bearer ";
 
     private final JwtService jwt;
+    private final UsuarioDetailsService usuarios;
 
-    public JwtAuthenticationFilter(JwtService jwt) {
+    public JwtAuthenticationFilter(JwtService jwt, UsuarioDetailsService usuarios) {
         this.jwt = jwt;
+        this.usuarios = usuarios;
     }
 
     @Override
@@ -33,7 +35,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String cabecera = peticion.getHeader("Authorization");
         if (cabecera != null && cabecera.startsWith(PREFIJO)) {
             try {
-                UsuarioAutenticado usuario = jwt.validar(cabecera.substring(PREFIJO.length()));
+                JwtService.IdentidadToken identidad = jwt.validar(cabecera.substring(PREFIJO.length()));
+                UsuarioAutenticado usuario = usuarios.cargarAutenticado(
+                        identidad.id(), identidad.nombreUsuario());
                 List<SimpleGrantedAuthority> autoridades = usuario.permisos().stream()
                         .map(SimpleGrantedAuthority::new)
                         .toList();

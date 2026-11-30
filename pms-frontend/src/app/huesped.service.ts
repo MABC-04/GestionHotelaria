@@ -14,19 +14,18 @@ export interface EstanciaAnterior {
 }
 
 export interface Perfil {
-  id: string;
   nombre: string;
-  correo: string | null;
-  telefono: string | null;
-  documento: string | null;
-  tipoDocumento: string | null;
   notas: string | null;
+  preferencias?: string | null;
   consentimientoDatos: boolean;
-  fechaConsentimiento: string | null;
-  datosPersonales: boolean;
   solicitudSupresion: boolean;
   datosAnonimizados: boolean;
   estanciasAnteriores: EstanciaAnterior[];
+}
+
+export interface ActualizarPerfil {
+  notas: string | null;
+  preferencias?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -38,6 +37,10 @@ export class HuespedService {
     return this.http
       .get<Perfil>(`/api/reservas/${reservaId}/perfil`)
       .pipe(catchError((fallo: HttpErrorResponse) => this.sinContenido<Perfil>(fallo)));
+  }
+
+  actualizarPerfil(reservaId: string, cambios: ActualizarPerfil): Observable<Perfil> {
+    return this.http.put<Perfil>(`/api/reservas/${reservaId}/perfil`, cambios);
   }
 
   private sinContenido<T>(fallo: HttpErrorResponse): Observable<T | null> {

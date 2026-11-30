@@ -11,4 +11,10 @@ import { AuthService } from './auth.service';
 })
 export class App {
   readonly auth = inject(AuthService);
+
+  constructor() {
+    if (this.auth.autenticado()) {
+      this.auth.refrescarSesion().subscribe({ error: () => undefined });
+    }
+  }
 }

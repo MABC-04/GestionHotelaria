@@ -8,6 +8,10 @@ Este cierre documenta evidencia ya aprobada y regenera la trazabilidad. No
 ejecuta suites completas ni presenta resultados históricos como una corrida
 nueva.
 
+> **Instantánea histórica:** los conteos V1–V6 y 53 invariantes pertenecen al
+> cierre C-21/C-22 del 2026-11-29. El estado vigente posterior es Flyway V1–V9,
+> 56 invariantes y Sprint 4 aceptado; véase `aceptacion-sprint4.md`.
+
 ## Alcance consolidado
 
 - Confirmación explícita y concurrente; expiración RN-06 y cancelación RN-05.

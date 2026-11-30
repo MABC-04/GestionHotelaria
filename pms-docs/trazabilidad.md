@@ -4,11 +4,11 @@
 > Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.
 
 - **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)
-- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; D1/S4 parcial: administración, reportes, bitácora y perfil integrados; Fase C continúa abierta
+- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; Sprint 4 aceptado (HU-09, HU-26, HU-27 y HU-30) y M2 aprobado; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; Fase C continúa abierta
 - **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)
 - **Especificación:** `reservas.ocl` (56 invariantes en 15 contextos)
 - **Implementación:** `CatalogoInvariantes` (56 validadores Java)
-- **Persistencia:** migraciones Flyway `V1`–`V8` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`)
+- **Persistencia:** migraciones Flyway `V1`–`V9` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`, `V9__preferencias_huesped.sql`)
 
 ## Resumen de enforcement
 
@@ -57,6 +57,9 @@
 | C-18–C-20 | aceptación operativa; HU-15 | flujo integrado y actualización periódica de housekeeping | `flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts` |
 | D0.1 | DEC-04; CU-02; HU-06 | modelo MDD de retención por habitación; Flyway V7; serialización conjunta de reserva y retención | `RetencionInventarioTest`; `RetencionInventarioIT`; `ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarEsIdempotente`, `#confirmarRetencionVencidaPersisteExpiracion` |
 | D0.2 | HU-07 (consulta; movimiento/drag-and-drop pendiente); HU-18 | `GET /api/calendario` y UI 7/14/30 con navegación, filtros, rangos `[)`, reservas `PENDIENTE`/`CONFIRMADA`/`EN_CASA` y retenciones vigentes deduplicadas, fecha/zona operativa y sin PII; tarifas GET lista/detalle, POST/PATCH/estado y UI con `TARIFA_MODIFICAR`, bitácora e históricos; Flyway V8 (`tarifa_activa_sin_solape`, `precio_noche_monto_positivo` y triggers de vigencia/precios) | `CalendarioControllerTest`, `CalendarioServiceTest`, `CalendarioIT`; `TarifaControllerTest`, `InventarioServiceTest`, `InventarioServiceIT`, `TarifasPreciosIT`; `calendario.component.spec.ts`, `calendario.service.spec.ts`, `tarifas.component.spec.ts`, `tarifa.service.spec.ts` (gates: backend 13/13; Angular 9/9 + build; PostgreSQL 13 escenarios/0 omitidos; subset V8 4/4) |
+| S4.1 | HU-26 | JWT de identidad con permisos recargados desde PostgreSQL; administración de usuarios/roles; anti-escalación; protección de último administrador y `SISTEMA` | backend 25/25; Angular 25/25; PostgreSQL 11 escenarios distintos/0 omitidos |
+| S4.2 | HU-09; HU-27; HU-30; RN-12; RN-15 | perfil e historial de estancias, notas/preferencias y Flyway V9; bitácora paginada y redactada; indicadores por habitaciones-noche reales/proyectadas | backend 6/6; PostgreSQL 10/10 (`skipped=0`); modelo 5/5; Angular 19/19 |
+| S4.3 / M2 | HU-09; HU-26; HU-27; HU-30 | aceptación integral de Sprint 4 y regresión del flujo operativo S3 | `sprint4.spec.ts` 4/4; `flujo-hotel.spec.ts` 1/1 (Chromium) |
 
 ## Matriz completa
 
@@ -96,8 +99,8 @@
 | RN-13 | `fueraDeServicioSinReservasActivas` | `Habitacion` | ✅ | — | — |
 | RN-14 | `overbookingControlado` | `Propiedad` | ✅ | `propiedad_overbooking` (parcial) | — |
 | RN-14 | `overbookingDesactivadoPorDefecto` | `Propiedad` | ✅ | `propiedad_overbooking` | — |
-| RN-15 | `consentimientoAntesDeTratar` | `Huesped` | ✅ | `huesped_consentimiento` | `HuespedIT#consentimientoAntesDeTratar` |
-| RN-15 | `derechoDeSupresion` | `Huesped` | ✅ | `huesped_supresion` | `HuespedIT#consentimientoAntesDeTratar` |
+| RN-15 | `consentimientoAntesDeTratar` | `Huesped` | ✅ | `huesped_consentimiento` | `HuespedIT#consentimientoAntesDeTratar`; `PrivacidadHuespedTest` |
+| RN-15 | `derechoDeSupresion` | `Huesped` | ✅ | `huesped_supresion` (notas y preferencias, V9) | `HuespedIT#consentimientoAntesDeTratar`; `PrivacidadHuespedTest` |
 | RN-15 | `correoValido` | `Huesped` | ✅ | `huesped_correo` | `HuespedIT#consentimientoAntesDeTratar` |
 | §4.2 | `fechasCoherentes` | `Reserva` | ✅ | `reserva_fechas` | — |
 | §4.2 | `codigoConfirmacionUnico` | `Reserva` | ✅ | `codigo_confirmacion` UNIQUE | — |

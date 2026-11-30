@@ -17,8 +17,50 @@ const INDICADORES: Indicadores = {
   revpar: 112.5,
   cancelaciones: 3,
   porCanal: [
-    { canal: 'DIRECTO', reservas: 8, ingresos: 9600 },
-    { canal: 'OTA', reservas: 4, ingresos: 3900 },
+    {
+      canal: 'DIRECTO',
+      reservas: 8,
+      ingresos: 9000,
+      habitacionesNocheReales: 30,
+      habitacionesNocheProyectadas: 30,
+      ingresoAlojamientoReal: 4500,
+      ingresoAlojamientoProyectado: 4500,
+    },
+    {
+      canal: 'OTA',
+      reservas: 4,
+      ingresos: 4500,
+      habitacionesNocheReales: 10,
+      habitacionesNocheProyectadas: 20,
+      ingresoAlojamientoReal: 1500,
+      ingresoAlojamientoProyectado: 3000,
+    },
+  ],
+  habitacionesNocheDisponibles: 3480,
+  habitacionesNocheReales: 40,
+  habitacionesNocheProyectadas: 50,
+  ingresoAlojamientoReal: 6000,
+  ingresoAlojamientoProyectado: 7500,
+  ingresosIncluyenImpuestos: false,
+  descuentosAplicados: true,
+  criterioFueraDeServicio: 'ESTADO_ACTUAL',
+  tendencias: [
+    {
+      fecha: '2026-11-01',
+      habitacionesNocheDisponibles: 120,
+      habitacionesNocheReales: 3,
+      habitacionesNocheProyectadas: 0,
+      ingresoAlojamientoReal: 450,
+      ingresoAlojamientoProyectado: 0,
+    },
+    {
+      fecha: '2026-11-15',
+      habitacionesNocheDisponibles: 120,
+      habitacionesNocheReales: 0,
+      habitacionesNocheProyectadas: 4,
+      ingresoAlojamientoReal: 0,
+      ingresoAlojamientoProyectado: 600,
+    },
   ],
 };
 
@@ -39,7 +81,7 @@ describe('ReportesComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('muestra los indicadores y el total de reservas por canal', async () => {
+  it('muestra indicadores y desglosa reservas e ingresos reales/proyectados por canal', async () => {
     const fixture = TestBed.createComponent(ReportesComponent);
     fixture.detectChanges();
     http.expectOne('/api/reportes/indicadores').flush(INDICADORES);
@@ -50,15 +92,31 @@ describe('ReportesComponent', () => {
     expect(texto).toContain('75.00 %');
     expect(texto).toContain('150.00 USD');
     expect(texto).toContain('112.50 USD');
-    expect(texto).toContain('13500.00 USD');
-    expect(texto).toContain('90');
     expect(texto).toContain('Cancelaciones3');
     expect(texto).toContain('DIRECTO');
     expect(texto).toContain('OTA');
+    expect(texto).toContain('Ingreso alojamiento real');
+    expect(texto).toContain('6000.00 USD');
+    expect(texto).toContain('Ingreso alojamiento proyectado');
+    expect(texto).toContain('7500.00 USD');
+    expect(texto).toContain('Real');
+    expect(texto).toContain('Proyectada');
+    expect(texto).toContain('2026-11-01');
+    expect(texto).toContain('3 hab.-noche · 450.00 USD');
+    expect(texto).toContain('0 hab.-noche · 0.00 USD');
+    expect(texto).toContain('Rango [2026-11-01, 2026-11-30)');
+    expect(texto).toContain('RevPAR = ingreso de alojamiento real y proyectado / habitaciones-noche disponibles');
+    expect(texto).toContain('excluyen impuestos');
+    expect(texto).toContain('tienen los descuentos aplicados');
+    expect(texto).toContain('se excluyen según su estado actual');
+    expect(texto).toContain('Los ceros representan ausencia de actividad');
 
     const pie = (fixture.nativeElement as HTMLElement).querySelector('tfoot')?.textContent ?? '';
     expect(pie).toContain('12');
-    expect(pie).toContain('13500.00 USD');
+    expect(pie).toContain('40');
+    expect(pie).toContain('6000.00 USD');
+    expect(pie).toContain('50');
+    expect(pie).toContain('7500.00 USD');
   });
 
   it('recarga el informe con las fechas opcionales', async () => {
@@ -93,6 +151,17 @@ describe('ReportesComponent', () => {
 
     expect(textoDe(fixture)).toContain('El rango de fechas es inválido');
     expect(textoDe(fixture)).not.toContain('82.50 %');
+  });
+
+  it('considera inválido un rango vacío por ser semiabierto', () => {
+    const fixture = TestBed.createComponent(ReportesComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/reportes/indicadores').flush(INDICADORES);
+    fixture.componentInstance.desde.set('2026-11-01');
+    fixture.componentInstance.hasta.set('2026-11-01');
+    fixture.componentInstance.consultar();
+    fixture.detectChanges();
+    expect(textoDe(fixture)).toContain('«desde» debe ser anterior a «hasta»');
   });
 
   it('muestra un aviso de error si falla la consulta', async () => {

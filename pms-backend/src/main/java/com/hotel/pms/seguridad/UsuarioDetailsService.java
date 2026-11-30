@@ -51,4 +51,27 @@ public class UsuarioDetailsService implements UserDetailsService {
                 .query((rs, fila) -> rs.getObject(1, UUID.class))
                 .single();
     }
+
+    /**
+     * Recarga la identidad y sus permisos vigentes para cada petición JWT.
+     * La consulta exige simultáneamente id, sujeto y cuenta activa.
+     */
+    public UsuarioAutenticado cargarAutenticado(UUID id, String nombre) {
+        return jdbc.sql("""
+                SELECT u.id, u.nombre_usuario, r.permisos
+                  FROM usuario u
+                  JOIN rol r ON r.id = u.rol_id
+                 WHERE u.id = :id
+                   AND u.nombre_usuario = :nombre
+                   AND u.activo
+                """)
+                .param("id", id)
+                .param("nombre", nombre)
+                .query((rs, fila) -> new UsuarioAutenticado(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("nombre_usuario"),
+                        Arrays.asList((String[]) rs.getArray("permisos").getArray())))
+                .optional()
+                .orElseThrow(() -> new UsernameNotFoundException("Sesión no válida"));
+    }
 }

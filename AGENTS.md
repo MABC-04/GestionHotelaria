@@ -2,8 +2,9 @@
 
 PMS de reservas hoteleras con enfoque MDD: metamodelo Ecore + catálogo OCL como
 especificación, esquema PostgreSQL que impide la sobreventa y backend Spring
-Boot. Estado validado: fases 0/A/B y C-00–C-22, incluido el Bloque 6; hay API/UI
-operativa de reservas, estancias, folios, cobros simulados y housekeeping.
+Boot. Estado validado: fases 0/A/B, C-00–C-22 (incluido el Bloque 6) y Sprint 4
+aceptado; hay API/UI operativa de reservas, estancias, folios, cobros simulados,
+housekeeping, perfil, usuarios/roles, bitácora y reportes.
 **Fase C sigue abierta** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 
 Documento rector: `pms-reservas-plan-build.md` (§3 modelo, §4 invariantes, §6
@@ -35,7 +36,9 @@ detalles de verificación viven en `docs/verificacion-s0.md` y las decisiones en
 
 - Los IT (`*IT.java`) los ejecuta failsafe en `verify`; surefire los excluye. Sin
   PostgreSQL **se desactivan en silencio**: comprueba el total esperado y
-  `Skipped: 0` (última regresión aprobada: 50/50).
+  `Skipped: 0`. La regresión histórica de Fase C fue 50/50; S4.1 y S4.2
+  registraron respectivamente 11 y 10 escenarios PostgreSQL distintos, ambos
+  sin omitidos. No se suman ejecuciones repetidas como escenarios únicos.
 - Apunta `PMS_TEST_DB_URL` a la base `postgres`, no a `pms`: cada ejecución crea
   un esquema `pms_it_<hex>` y lo borra. Usuario y clave van en variables de
   sesión; no se documentan credenciales.
@@ -58,7 +61,7 @@ Cada invariante existe **dos veces** y debe coincidir:
 1. `pms-model/src/main/resources/model/reservas.ocl` — especificación normativa.
 2. `.../validacion/CatalogoInvariantes.java` — implementación ejecutable.
 
-`CatalogoOclTest` (53 y 53) y `GeneradorTrazabilidad` fallan el build si
+`CatalogoOclTest` (56 y 56) y `GeneradorTrazabilidad` fallan el build si
 divergen. Además:
 
 - `pms-docs/trazabilidad.md` es **generado** en `process-classes`; nunca lo
@@ -66,7 +69,7 @@ divergen. Además:
   regenéralo con `.\mvnw.cmd -pl pms-generator -am process-classes` y commitea el
   `.md` (CI hace `git diff --exit-code`). El generador es determinista a
   propósito (sin timestamps).
-- Los conteos (24 clases, 12 enums, 5 tipos, 53 invariantes y 19 permisos) están **asertados**
+- Los conteos (24 clases, 12 enums, 5 tipos, 56 invariantes y 19 permisos) están **asertados**
   en `MetamodeloTest` y `CatalogoOclTest`: actualizarlos es una decisión
   consciente, no un ajuste de test.
 - El fixture versionado `src/test/resources/fixtures/reservas-fixture.xmi`
@@ -106,6 +109,9 @@ npm.cmd run e2e -- --project=chromium # requiere backend E2E en 18080
 - Los tests de frontend no arrancan el backend; mockean `/health`.
 - Playwright sí usa servicios reales aislados: PostgreSQL `55432`, backend
   `18080` y Angular `14200`; exige `PMS_E2E_USUARIO`/`PMS_E2E_CLAVE` temporales.
+- S4.3 aprobado: `sprint4.spec.ts` 4/4 y `flujo-hotel.spec.ts` 1/1 en Chromium.
+  La revocación inmediata de una sesión anterior respondió 401 (diferencia
+  semántica menor no bloqueante) y `/api/auth/sesion` mostró el permiso retirado.
 - El repo fija `cli.analytics: false` en `angular.json`. No lo cambies: si `ng`
   inyecta un UUID de máquina ahí, revierte ese valor antes de commitear.
 

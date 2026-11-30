@@ -33,6 +33,11 @@ export class ReservaDetalleComponent implements OnInit {
   readonly motivoLlegadaAnticipada = signal('');
   readonly motivoEstadoHabitacion = signal('');
   readonly perfil = signal<Perfil | null>(null);
+  readonly cargandoPerfil = signal(false);
+  readonly errorPerfil = signal<string | null>(null);
+  readonly guardandoPerfil = signal(false);
+  readonly notasPerfil = signal('');
+  readonly preferenciasPerfil = signal('');
   readonly entradasBitacora = signal<BitacoraEntry[]>([]);
 
   ngOnInit(): void {
@@ -42,14 +47,56 @@ export class ReservaDetalleComponent implements OnInit {
 
   /** Perfil del titular y auditoría de la reserva (S4), sin recargar la ficha. */
   cargarComplementos(): void {
-    this.huesped.perfil(this.id).subscribe({
-      next: (respuesta) => this.perfil.set(respuesta),
-      error: () => this.perfil.set(null),
+    if (this.auth.tienePermiso('ESTANCIA_LEER')) {
+      this.cargandoPerfil.set(true);
+      this.huesped.perfil(this.id).subscribe({
+        next: (respuesta) => {
+          this.perfil.set(respuesta);
+          this.notasPerfil.set(respuesta?.notas ?? '');
+          this.preferenciasPerfil.set(respuesta?.preferencias ?? '');
+          this.cargandoPerfil.set(false);
+        },
+        error: (error) => {
+          this.perfil.set(null);
+          this.errorPerfil.set(mensajeErrorApi(error, 'No se pudo cargar el perfil del huésped.'));
+          this.cargandoPerfil.set(false);
+        },
+      });
+    }
+    if (this.auth.tienePermiso('REPORTE_VER')) {
+      this.bitacoraServicio.listar({ entidad: 'reserva', entidadId: this.id, pagina: 0, tamano: 50 }).subscribe({
+        next: (respuesta) => this.entradasBitacora.set(respuesta.contenido),
+        error: () => this.entradasBitacora.set([]),
+      });
+    }
+  }
+
+  actualizarPerfil(): void {
+    if (this.guardandoPerfil()) return;
+    this.guardandoPerfil.set(true);
+    this.errorPerfil.set(null);
+    this.exito.set(null);
+    this.huesped.actualizarPerfil(this.id, {
+      notas: this.opcional(this.notasPerfil()),
+      preferencias: this.opcional(this.preferenciasPerfil()),
+    }).subscribe({
+      next: (respuesta) => {
+        this.perfil.set(respuesta);
+        this.notasPerfil.set(respuesta.notas ?? '');
+        this.preferenciasPerfil.set(respuesta.preferencias ?? '');
+        this.guardandoPerfil.set(false);
+        this.exito.set('Notas y preferencias actualizadas.');
+      },
+      error: (error) => {
+        this.errorPerfil.set(mensajeErrorApi(error, 'No se pudieron actualizar las notas y preferencias.'));
+        this.guardandoPerfil.set(false);
+      },
     });
-    this.bitacoraServicio.listar({ entidad: 'reserva', entidadId: this.id, limite: 50 }).subscribe({
-      next: (respuesta) => this.entradasBitacora.set(respuesta),
-      error: () => this.entradasBitacora.set([]),
-    });
+  }
+
+  cambiarPerfil(campo: 'notas' | 'preferencias', evento: Event): void {
+    const valor = (evento.target as HTMLTextAreaElement).value;
+    (campo === 'notas' ? this.notasPerfil : this.preferenciasPerfil).set(valor);
   }
 
   cargar(): void {
@@ -134,6 +181,10 @@ export class ReservaDetalleComponent implements OnInit {
     if (!iso) return '—';
     const partes = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
     return partes ? `${partes[3]}/${partes[2]}/${partes[1]} ${partes[4]}:${partes[5]}` : iso;
+  }
+
+  valorBitacora(valor: string | null): string {
+    return valor ?? '—';
   }
 
   private iniciarEnvio(): void {

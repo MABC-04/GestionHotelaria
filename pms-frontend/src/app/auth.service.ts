@@ -10,6 +10,12 @@ export interface UsuarioSesion {
   permisos: string[];
 }
 
+export interface SesionActual {
+  id: string;
+  nombreUsuario: string;
+  permisos: string[];
+}
+
 const CLAVE_SESION = 'pms.sesion';
 
 @Injectable({ providedIn: 'root' })
@@ -28,6 +34,19 @@ export class AuthService {
           this.sesion.set(sesion);
         }),
       );
+  }
+
+  /** Revalida identidad y permisos sin sustituir el JWT emitido al iniciar sesión. */
+  refrescarSesion(): Observable<SesionActual> {
+    return this.http.get<SesionActual>('/api/auth/sesion').pipe(
+      tap((actual) => {
+        const anterior = this.sesion();
+        if (!anterior) return;
+        const sesion = { ...anterior, ...actual };
+        sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+        this.sesion.set(sesion);
+      }),
+    );
   }
 
   logout(): void {

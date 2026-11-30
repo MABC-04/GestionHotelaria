@@ -4,12 +4,11 @@
   subtitulo="Catálogo de permisos y asignación por rol."
 />
 
-@if (error(); as mensaje) {
-  <app-aviso tipo="error">{{ mensaje }}</app-aviso>
+@if (error(); as texto) {
+  <app-aviso tipo="error" aria-live="assertive">{{ texto }}</app-aviso>
 }
-
 @if (mensaje(); as texto) {
-  <app-aviso>{{ texto }}</app-aviso>
+  <app-aviso aria-live="polite">{{ texto }}</app-aviso>
 }
 
 @if (cargando()) {
@@ -28,7 +27,7 @@
             @for (permiso of catalogo(); track permiso) {
               <label class="permiso">
                 <input type="checkbox" [checked]="tiene(rol, permiso)"
-                  [disabled]="!auth.tienePermiso('USUARIO_ADMINISTRAR')"
+                  [disabled]="!!enviando() || !puedeGestionarPermiso(permiso)"
                   (change)="alternar(rol, permiso, $event)" />
                 <span>{{ permiso }}</span>
               </label>
@@ -36,9 +35,9 @@
               <app-estado-vacio mensaje="No hay permisos en el catálogo." />
             }
           </div>
-          @if (auth.tienePermiso('USUARIO_ADMINISTRAR')) {
-            <button class="boton" type="button" (click)="guardar(rol)">Guardar permisos</button>
-          }
+          <button class="boton" type="button" [disabled]="!!enviando()" (click)="guardar(rol)">
+            {{ enviando() === 'rol-' + rol.id ? 'Guardando…' : 'Guardar permisos' }}
+          </button>
         </article>
       } @empty {
         <app-estado-vacio mensaje="No hay roles registrados." />
@@ -46,25 +45,91 @@
     </section>
 
     <section class="panel">
-      <p class="etiqueta">Usuarios</p>
+      <p class="etiqueta">Alta de usuario</p>
+      <form class="formulario-alta" (submit)="crear(); $event.preventDefault()">
+        <label class="campo">Nombre de usuario
+          <input name="nombreUsuario" required autocomplete="off" [value]="nuevo().nombreUsuario"
+            (input)="cambiarNuevo('nombreUsuario', $event)" />
+        </label>
+        <label class="campo">Correo
+          <input name="correo" type="email" required autocomplete="off" [value]="nuevo().correo"
+            (input)="cambiarNuevo('correo', $event)" />
+        </label>
+        <label class="campo">Rol
+          <select name="rolId" required [value]="nuevo().rolId" (change)="cambiarNuevo('rolId', $event)">
+            @for (rol of rolesAsignables(); track rol.id) {
+              <option [value]="rol.id">{{ rol.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label class="campo">Contraseña inicial
+          <input name="contrasenaInicial" type="password" required minlength="10" autocomplete="new-password"
+            [value]="nuevo().contrasenaInicial" (input)="cambiarNuevo('contrasenaInicial', $event)"
+            aria-describedby="ayuda-contrasena" />
+        </label>
+        <p id="ayuda-contrasena" class="ayuda">Mínimo 10 caracteres. Se limpia después de cada respuesta.</p>
+        <button class="boton" type="submit" [disabled]="!!enviando() || rolesAsignables().length === 0">
+          {{ enviando() === 'crear' ? 'Creando…' : 'Crear usuario' }}
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <section class="panel usuarios">
+    <p class="etiqueta">Usuarios</p>
+    <div class="tabla-contenedor">
       <table class="tabla">
         <thead>
-          <tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th></tr>
+          <tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
         <tbody>
           @for (usuario of usuarios(); track usuario.id) {
             <tr>
-              <td>{{ usuario.nombreUsuario }}</td>
-              <td>{{ usuario.correo }}</td>
-              <td>{{ usuario.rolNombre }}</td>
+              <td>
+                <label class="solo-lectores" [for]="'nombre-' + usuario.id">Nombre de {{ usuario.nombreUsuario }}</label>
+                <input [id]="'nombre-' + usuario.id" [value]="ediciones()[usuario.id]?.nombreUsuario ?? ''"
+                  [disabled]="esSistema(usuario) || !!enviando()"
+                  (input)="cambiarEdicion(usuario.id, 'nombreUsuario', $event)" />
+              </td>
+              <td>
+                <label class="solo-lectores" [for]="'correo-' + usuario.id">Correo de {{ usuario.nombreUsuario }}</label>
+                <input [id]="'correo-' + usuario.id" type="email" [value]="ediciones()[usuario.id]?.correo ?? ''"
+                  [disabled]="esSistema(usuario) || !!enviando()"
+                  (input)="cambiarEdicion(usuario.id, 'correo', $event)" />
+              </td>
+              <td>
+                <label class="solo-lectores" [for]="'rol-' + usuario.id">Rol de {{ usuario.nombreUsuario }}</label>
+                <select [id]="'rol-' + usuario.id" [value]="ediciones()[usuario.id]?.rolId ?? usuario.rolId"
+                  [disabled]="esSistema(usuario) || !!enviando()"
+                  (change)="cambiarEdicion(usuario.id, 'rolId', $event)">
+                  @if (!esRolAsignable(usuario.rolId)) {
+                    <option [value]="usuario.rolId">{{ usuario.rolNombre }}</option>
+                  }
+                  @for (rol of rolesAsignables(); track rol.id) {
+                    <option [value]="rol.id">{{ rol.nombre }}</option>
+                  }
+                </select>
+                <button class="boton boton--suave accion-tabla" type="button"
+                  [disabled]="esSistema(usuario) || !!enviando()" (click)="asignarRol(usuario)">Asignar rol</button>
+              </td>
               <td>{{ usuario.activo ? 'Activo' : 'Inactivo' }}</td>
+              <td class="acciones-usuario">
+                @if (esSistema(usuario)) {
+                  <span class="pildora" title="Cuenta técnica protegida">SISTEMA · protegido</span>
+                } @else {
+                  <button class="boton boton--suave" type="button" [disabled]="!!enviando()"
+                    (click)="guardarUsuario(usuario)">Guardar datos</button>
+                  <button class="boton boton--suave" type="button" [disabled]="!!enviando()"
+                    (click)="cambiarEstado(usuario)">{{ usuario.activo ? 'Desactivar' : 'Activar' }}</button>
+                }
+              </td>
             </tr>
           } @empty {
-            <tr><td colspan="4"><app-estado-vacio mensaje="No hay usuarios registrados." /></td></tr>
+            <tr><td colspan="5"><app-estado-vacio mensaje="No hay usuarios registrados." /></td></tr>
           }
         </tbody>
       </table>
-      <app-aviso>Los permisos afectan a la próxima sesión (re-login).</app-aviso>
-    </section>
-  </div>
+    </div>
+    <app-aviso>Los cambios del rol propio actualizan los permisos de esta sesión inmediatamente.</app-aviso>
+  </section>
 }

@@ -8,9 +8,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import jakarta.validation.Valid;
 
@@ -41,5 +43,10 @@ public class AuthController {
         return new TokenRespuesta(
                 jwt.generar(new UsuarioAutenticado(id, solicitud.nombreUsuario(), permisos)),
                 "Bearer", solicitud.nombreUsuario(), id, permisos);
+    }
+
+    @GetMapping("/sesion")
+    public SesionDto sesion(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return new SesionDto(usuario.id(), usuario.nombreUsuario(), usuario.permisos());
     }
 }

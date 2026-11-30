@@ -1,7 +1,6 @@
 package com.hotel.pms.administracion;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -20,12 +19,15 @@ public class BitacoraController {
     }
 
     @GetMapping("/api/bitacora")
-    public List<BitacoraDto> listar(
+    public PaginaBitacoraDto listar(
             @RequestParam(name = "entidad", required = false) String entidad,
             @RequestParam(name = "entidadId", required = false) UUID entidadId,
             @RequestParam(name = "desde", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
-            @RequestParam(name = "limite", required = false) Integer limite) {
-        return servicio.listar(entidad, entidadId, desde, hasta, limite);
+            @RequestParam(name = "actor", required = false) String actor,
+            @RequestParam(name = "accion", required = false) String accion,
+            @RequestParam(name = "pagina", defaultValue = "0") int pagina,
+            @RequestParam(name = "tamano", defaultValue = "100") int tamano) {
+        return servicio.listar(entidad, entidadId, desde, hasta, actor, accion, pagina, tamano);
     }
 }

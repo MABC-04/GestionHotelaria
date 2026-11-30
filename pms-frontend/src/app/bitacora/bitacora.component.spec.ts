@@ -30,6 +30,18 @@ const ENTRADAS: BitacoraEntry[] = [
   },
 ];
 
+function pagina(contenido = ENTRADAS, numero = 0, totalPaginas = 1) {
+  return {
+    contenido,
+    pagina: numero,
+    tamano: 25,
+    totalElementos: totalPaginas === 1 ? contenido.length : 30,
+    totalPaginas,
+    primera: numero === 0,
+    ultima: numero + 1 >= totalPaginas,
+  };
+}
+
 function textoDe(fixture: ComponentFixture<BitacoraComponent>): string {
   return (fixture.nativeElement as HTMLElement).textContent ?? '';
 }
@@ -50,7 +62,7 @@ describe('BitacoraComponent', () => {
   it('muestra las entradas con fecha legible, usuario, acción y valores', async () => {
     const fixture = TestBed.createComponent(BitacoraComponent);
     fixture.detectChanges();
-    http.expectOne('/api/bitacora?limite=50').flush(ENTRADAS);
+    http.expectOne('/api/bitacora?pagina=0&tamano=25').flush(pagina());
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -65,22 +77,24 @@ describe('BitacoraComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr').length).toBe(2);
   });
 
-  it('aplica los filtros de entidad, fechas y límite', async () => {
+  it('aplica filtros de entidad, actor, acción, fechas y paginación', async () => {
     const fixture = TestBed.createComponent(BitacoraComponent);
     fixture.detectChanges();
-    http.expectOne('/api/bitacora?limite=50').flush(ENTRADAS);
+    http.expectOne('/api/bitacora?pagina=0&tamano=25').flush(pagina());
 
     fixture.componentInstance.entidad.set('reserva');
+    fixture.componentInstance.actor.set('auditor');
+    fixture.componentInstance.accion.set('MODIFICAR');
     fixture.componentInstance.desde.set('2026-11-01');
     fixture.componentInstance.hasta.set('2026-11-30');
-    fixture.componentInstance.limite.set(10);
+    fixture.componentInstance.tamano.set(10);
     fixture.componentInstance.consultar();
 
     const peticion = http.expectOne(
-      '/api/bitacora?entidad=reserva&desde=2026-11-01&hasta=2026-11-30&limite=10',
+      '/api/bitacora?entidad=reserva&actor=auditor&accion=MODIFICAR&desde=2026-11-01&hasta=2026-11-30&pagina=0&tamano=10',
     );
     expect(peticion.request.method).toBe('GET');
-    peticion.flush([ENTRADAS[0]]);
+    peticion.flush({ ...pagina([ENTRADAS[0]]), tamano: 10 });
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -91,7 +105,7 @@ describe('BitacoraComponent', () => {
   it('muestra el estado vacío cuando no hay entradas', async () => {
     const fixture = TestBed.createComponent(BitacoraComponent);
     fixture.detectChanges();
-    http.expectOne('/api/bitacora?limite=50').flush([]);
+    http.expectOne('/api/bitacora?pagina=0&tamano=25').flush(pagina([]));
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -103,7 +117,7 @@ describe('BitacoraComponent', () => {
   it('muestra un aviso de error si falla la consulta', async () => {
     const fixture = TestBed.createComponent(BitacoraComponent);
     fixture.detectChanges();
-    http.expectOne('/api/bitacora?limite=50').flush('fallo', {
+    http.expectOne('/api/bitacora?pagina=0&tamano=25').flush('fallo', {
       status: 500,
       statusText: 'Server Error',
     });
@@ -111,5 +125,36 @@ describe('BitacoraComponent', () => {
     fixture.detectChanges();
 
     expect(textoDe(fixture)).toContain('No se pudo cargar la bitácora.');
+  });
+
+  it('muestra literalmente la redacción enviada por el backend sin revelar valores legados', async () => {
+    const fixture = TestBed.createComponent(BitacoraComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/bitacora?pagina=0&tamano=25').flush(pagina([{
+        ...ENTRADAS[0],
+        campo: 'correo',
+        valorAnterior: '[REDACTADO]',
+        valorNuevo: '[REDACTADO]',
+      }]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(textoDe(fixture)).toContain('[REDACTADO]');
+    expect(textoDe(fixture)).not.toContain('persona@example.test');
+  });
+
+  it('navega con metadatos reales y bloquea los extremos', async () => {
+    const fixture = TestBed.createComponent(BitacoraComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/bitacora?pagina=0&tamano=25').flush(pagina(ENTRADAS, 0, 2));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(textoDe(fixture)).toContain('Página 1 de 2');
+    const botones = fixture.nativeElement.querySelectorAll('.paginacion button') as NodeListOf<HTMLButtonElement>;
+    expect(botones[0].disabled).toBe(true);
+    expect(botones[1].disabled).toBe(false);
+    botones[1].click();
+    http.expectOne('/api/bitacora?pagina=1&tamano=25').flush(pagina([ENTRADAS[1]], 1, 2));
   });
 });

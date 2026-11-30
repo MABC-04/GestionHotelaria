@@ -83,68 +83,88 @@
     </section>
   }
 
-  <section class="panel perfil-huesped">
-    <p class="etiqueta">Perfil del huésped</p>
-    @if (perfil(); as p) {
-      <p>
-        <strong>{{ p.nombre }}</strong> ·
-        {{ p.correo ?? 'sin correo' }} · {{ p.telefono ?? 'sin teléfono' }}
-      </p>
-      <p class="ayuda">
-        Documento: {{ p.documento ?? '—' }} · Consentimiento de datos:
-        {{ p.consentimientoDatos ? 'sí' : 'no' }}
-        @if (p.fechaConsentimiento) {
-          ({{ p.fechaConsentimiento }})
-        }
-      </p>
-      @if (p.notas) {
-        <p>Notas: {{ p.notas }}</p>
+  @if (auth.tienePermiso('ESTANCIA_LEER')) {
+    <section class="panel perfil-huesped">
+      <p class="etiqueta">Perfil del huésped</p>
+      @if (errorPerfil(); as mensaje) {
+        <app-aviso tipo="error" aria-live="polite">{{ mensaje }}</app-aviso>
       }
-      <p class="etiqueta">Estancias anteriores</p>
+      @if (cargandoPerfil()) {
+        <app-estado-vacio mensaje="Consultando el perfil y su historial…" />
+      } @else if (perfil(); as p) {
+        <p><strong>{{ p.nombre }}</strong></p>
+        <p class="ayuda">
+          Consentimiento de datos: {{ p.consentimientoDatos ? 'sí' : 'no' }} ·
+          Solicitud de supresión: {{ p.solicitudSupresion ? 'sí' : 'no' }} ·
+          Datos anonimizados: {{ p.datosAnonimizados ? 'sí' : 'no' }}
+        </p>
+        @if (auth.tienePermiso('RESERVA_MODIFICAR')) {
+          <form class="edicion-perfil" (submit)="actualizarPerfil(); $event.preventDefault()">
+            <label class="campo">Preferencias
+              <textarea [value]="preferenciasPerfil()" (input)="cambiarPerfil('preferencias', $event)"
+                placeholder="Preferencias ofrecidas por el huésped"></textarea>
+            </label>
+            <label class="campo">Notas operativas
+              <textarea [value]="notasPerfil()" (input)="cambiarPerfil('notas', $event)"
+                placeholder="Información útil para la atención"></textarea>
+            </label>
+            <p class="ayuda">La validación y persistencia definitiva corresponden al servidor.</p>
+            <button class="boton" type="submit" [disabled]="guardandoPerfil()">
+              {{ guardandoPerfil() ? 'Guardando…' : 'Guardar perfil' }}
+            </button>
+          </form>
+        } @else {
+          <p>Preferencias: {{ p.preferencias || '—' }}</p>
+          <p>Notas operativas: {{ p.notas || '—' }}</p>
+        }
+        <p class="etiqueta">Historial real de estancias</p>
+        <table class="tabla">
+          <thead>
+            <tr><th>Código</th><th>Entrada</th><th>Salida</th><th>Estado</th><th>Habitación</th><th>Total</th></tr>
+          </thead>
+          <tbody>
+            @for (estancia of p.estanciasAnteriores; track estancia.codigoConfirmacion) {
+              <tr>
+                <td>{{ estancia.codigoConfirmacion }}</td>
+                <td>{{ estancia.fechaEntrada }}</td>
+                <td>{{ estancia.fechaSalida }}</td>
+                <td>{{ estancia.estado }}</td>
+                <td>{{ estancia.numeroHabitacion ?? '—' }}</td>
+                <td>{{ estancia.total.toFixed(2) }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6"><app-estado-vacio mensaje="Sin estancias anteriores." /></td></tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-estado-vacio mensaje="Todavía no hay perfil disponible para esta reserva." />
+      }
+    </section>
+  }
+
+  @if (auth.tienePermiso('REPORTE_VER')) {
+    <section class="panel bitacora-reserva">
+      <p class="etiqueta">Bitácora de la reserva</p>
       <table class="tabla">
         <thead>
-          <tr><th>Código</th><th>Entrada</th><th>Salida</th><th>Estado</th><th>Habitación</th><th>Total</th></tr>
+          <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr>
         </thead>
         <tbody>
-          @for (estancia of p.estanciasAnteriores; track estancia.codigoConfirmacion) {
+          @for (entrada of entradasBitacora(); track entrada.id) {
             <tr>
-              <td>{{ estancia.codigoConfirmacion }}</td>
-              <td>{{ estancia.fechaEntrada }}</td>
-              <td>{{ estancia.fechaSalida }}</td>
-              <td>{{ estancia.estado }}</td>
-              <td>{{ estancia.numeroHabitacion ?? '—' }}</td>
-              <td>{{ estancia.total.toFixed(2) }}</td>
+              <td>{{ formatearFecha(entrada.fecha) }}</td>
+              <td>{{ entrada.usuario }}</td>
+              <td>{{ entrada.accion }}</td>
+              <td>{{ valorBitacora(entrada.campo) }}</td>
+              <td>{{ valorBitacora(entrada.valorAnterior) }}</td>
+              <td>{{ valorBitacora(entrada.valorNuevo) }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="6"><app-estado-vacio mensaje="Sin estancias anteriores." /></td></tr>
+            <tr><td colspan="6"><app-estado-vacio mensaje="No hay movimientos registrados." /></td></tr>
           }
         </tbody>
       </table>
-    } @else {
-      <app-estado-vacio mensaje="Todavía no hay perfil disponible para esta reserva." />
-    }
-  </section>
-
-  <section class="panel bitacora-reserva">
-    <p class="etiqueta">Bitácora de la reserva</p>
-    <table class="tabla">
-      <thead>
-        <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr>
-      </thead>
-      <tbody>
-        @for (entrada of entradasBitacora(); track entrada.id) {
-          <tr>
-            <td>{{ formatearFecha(entrada.fecha) }}</td>
-            <td>{{ entrada.usuario }}</td>
-            <td>{{ entrada.accion }}</td>
-            <td>{{ entrada.campo ?? '—' }}</td>
-            <td>{{ entrada.valorAnterior ?? '—' }}</td>
-            <td>{{ entrada.valorNuevo ?? '—' }}</td>
-          </tr>
-        } @empty {
-          <tr><td colspan="6"><app-estado-vacio mensaje="No hay movimientos registrados." /></td></tr>
-        }
-      </tbody>
-    </table>
-  </section>
+    </section>
+  }
 }

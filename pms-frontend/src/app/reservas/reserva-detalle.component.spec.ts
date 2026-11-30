@@ -24,6 +24,7 @@ describe('ReservaDetalleComponent', () => {
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    permisos('ESTANCIA_LEER', 'REPORTE_VER');
   });
 
   afterEach(() => http.verify());
@@ -53,16 +54,10 @@ describe('ReservaDetalleComponent', () => {
   /** El componente pide también perfil y bitácora al inicializarse (S4). */
   function responderComplementos(): void {
     http.expectOne('/api/reservas/reserva-1/perfil').flush({
-      id: 'huesped-1',
       nombre: 'Ana Torres',
-      correo: 'ana@example.com',
-      telefono: '123456789',
-      documento: '12345678A',
-      tipoDocumento: 'DNI',
       notas: 'Prefiere piso alto',
+      preferencias: 'Almohada firme',
       consentimientoDatos: true,
-      fechaConsentimiento: '2026-01-05',
-      datosPersonales: false,
       solicitudSupresion: false,
       datosAnonimizados: false,
       estanciasAnteriores: [{
@@ -76,17 +71,25 @@ describe('ReservaDetalleComponent', () => {
     });
     http.expectOne((peticion) => peticion.url === '/api/bitacora'
       && peticion.params.get('entidad') === 'reserva'
-      && peticion.params.get('entidadId') === 'reserva-1').flush([{
-      id: 'bitacora-1',
-      entidad: 'reserva',
-      entidadId: 'reserva-1',
-      campo: 'estado',
-      valorAnterior: 'PENDIENTE',
-      valorNuevo: 'CONFIRMADA',
-      accion: 'CONFIRMAR',
-      fecha: '2026-11-20T15:00:00Z',
-      usuario: 'gerente',
-    }]);
+      && peticion.params.get('entidadId') === 'reserva-1').flush({
+      contenido: [{
+        id: 'bitacora-1',
+        entidad: 'reserva',
+        entidadId: 'reserva-1',
+        campo: 'estado',
+        valorAnterior: 'PENDIENTE',
+        valorNuevo: 'CONFIRMADA',
+        accion: 'CONFIRMAR',
+        fecha: '2026-11-20T15:00:00Z',
+        usuario: 'gerente',
+      }],
+      pagina: 0,
+      tamano: 50,
+      totalElementos: 1,
+      totalPaginas: 1,
+      primera: true,
+      ultima: true,
+    });
   }
 
   function permisos(...permisos: string[]): void {
@@ -95,7 +98,7 @@ describe('ReservaDetalleComponent', () => {
       tipo: 'RECEPCIONISTA',
       nombreUsuario: 'recepcion',
       id: 'usuario-1',
-      permisos,
+      permisos: [...new Set(['ESTANCIA_LEER', 'REPORTE_VER', ...permisos])],
     });
   }
 
@@ -237,9 +240,58 @@ describe('ReservaDetalleComponent', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('Perfil del huésped');
     expect(texto).toContain('Prefiere piso alto');
+    expect(texto).toContain('Almohada firme');
     expect(texto).toContain('ANT12345');
     expect(texto).toContain('Bitácora de la reserva');
     expect(texto).toContain('CONFIRMAR');
     expect(texto).toContain('gerente');
+  });
+
+  it('edita notas y preferencias con el contrato del perfil', () => {
+    permisos('RESERVA_MODIFICAR');
+    const fixture = TestBed.createComponent(ReservaDetalleComponent);
+    fixture.detectChanges();
+    responderComplementos();
+    responderReserva('CONFIRMADA');
+    fixture.componentInstance.notasPerfil.set('  Llegará tarde  ');
+    fixture.componentInstance.preferenciasPerfil.set('  Cama alejada del ascensor  ');
+    fixture.componentInstance.actualizarPerfil();
+
+    const peticion = http.expectOne('/api/reservas/reserva-1/perfil');
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({
+      notas: 'Llegará tarde',
+      preferencias: 'Cama alejada del ascensor',
+    });
+    peticion.flush({
+      nombre: 'Ana Torres',
+      notas: 'Llegará tarde',
+      preferencias: 'Cama alejada del ascensor',
+      consentimientoDatos: true,
+      solicitudSupresion: false,
+      datosAnonimizados: false,
+      estanciasAnteriores: [],
+    });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Notas y preferencias actualizadas.');
+  });
+
+  it('sin permisos no solicita perfil ni bitácora y mantiene la ficha básica', () => {
+    TestBed.inject(AuthService).sesion.set({
+      token: 'token',
+      tipo: 'Bearer',
+      nombreUsuario: 'recepcion',
+      id: 'usuario-1',
+      permisos: [],
+    });
+    const fixture = TestBed.createComponent(ReservaDetalleComponent);
+    fixture.detectChanges();
+    responderReserva('CONFIRMADA');
+
+    http.expectNone('/api/reservas/reserva-1/perfil');
+    http.expectNone((peticion) => peticion.url === '/api/bitacora');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('ABC12345');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Perfil del huésped');
   });
 });

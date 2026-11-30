@@ -18,12 +18,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.hotel.pms.seguridad.JwtService;
+import com.hotel.pms.seguridad.UsuarioDetailsService;
 
 /**
  * Contrato HTTP de {@code GET /api/propiedad}: nombres en español, horas
@@ -40,7 +40,7 @@ class PropiedadControllerTest {
     private JwtService jwt;
 
     @MockitoBean
-    private UserDetailsService usuarios;
+    private UsuarioDetailsService usuarios;
 
     @MockitoBean
     private JdbcClient jdbc;

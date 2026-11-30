@@ -7,9 +7,12 @@ import { Observable } from 'rxjs';
 export interface BitacoraFiltros {
   entidad?: string;
   entidadId?: string;
+  actor?: string;
+  accion?: string;
   desde?: string;
   hasta?: string;
-  limite?: number;
+  pagina?: number;
+  tamano?: number;
 }
 
 export interface BitacoraEntry {
@@ -24,17 +27,30 @@ export interface BitacoraEntry {
   usuario: string;
 }
 
+export interface PaginaBitacora {
+  contenido: BitacoraEntry[];
+  pagina: number;
+  tamano: number;
+  totalElementos: number;
+  totalPaginas: number;
+  primera: boolean;
+  ultima: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BitacoraService {
   private readonly http = inject(HttpClient);
 
-  listar(filtros: BitacoraFiltros = {}): Observable<BitacoraEntry[]> {
+  listar(filtros: BitacoraFiltros = {}): Observable<PaginaBitacora> {
     let parametros = new HttpParams();
     if (filtros.entidad) parametros = parametros.set('entidad', filtros.entidad);
     if (filtros.entidadId) parametros = parametros.set('entidadId', filtros.entidadId);
+    if (filtros.actor) parametros = parametros.set('actor', filtros.actor);
+    if (filtros.accion) parametros = parametros.set('accion', filtros.accion);
     if (filtros.desde) parametros = parametros.set('desde', filtros.desde);
     if (filtros.hasta) parametros = parametros.set('hasta', filtros.hasta);
-    if (filtros.limite !== undefined) parametros = parametros.set('limite', filtros.limite);
-    return this.http.get<BitacoraEntry[]>('/api/bitacora', { params: parametros });
+    if (filtros.pagina !== undefined) parametros = parametros.set('pagina', filtros.pagina);
+    if (filtros.tamano !== undefined) parametros = parametros.set('tamano', filtros.tamano);
+    return this.http.get<PaginaBitacora>('/api/bitacora', { params: parametros });
   }
 }

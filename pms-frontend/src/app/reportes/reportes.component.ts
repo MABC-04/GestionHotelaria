@@ -23,8 +23,20 @@ export class ReportesComponent implements OnInit {
       (totales, canal) => ({
         reservas: totales.reservas + canal.reservas,
         ingresos: totales.ingresos + canal.ingresos,
+        habitacionesNocheReales: totales.habitacionesNocheReales + canal.habitacionesNocheReales,
+        habitacionesNocheProyectadas: totales.habitacionesNocheProyectadas + canal.habitacionesNocheProyectadas,
+        ingresoAlojamientoReal: totales.ingresoAlojamientoReal + canal.ingresoAlojamientoReal,
+        ingresoAlojamientoProyectado:
+          totales.ingresoAlojamientoProyectado + canal.ingresoAlojamientoProyectado,
       }),
-      { reservas: 0, ingresos: 0 },
+      {
+        reservas: 0,
+        ingresos: 0,
+        habitacionesNocheReales: 0,
+        habitacionesNocheProyectadas: 0,
+        ingresoAlojamientoReal: 0,
+        ingresoAlojamientoProyectado: 0,
+      },
     ),
   );
 
@@ -43,8 +55,8 @@ export class ReportesComponent implements OnInit {
   consultar(): void {
     const desde = this.desde() || undefined;
     const hasta = this.hasta() || undefined;
-    if (desde && hasta && desde > hasta) {
-      this.error.set('El rango de fechas es inválido: «desde» no puede ser posterior a «hasta».');
+    if (desde && hasta && desde >= hasta) {
+      this.error.set('El rango de fechas es inválido: «desde» debe ser anterior a «hasta».');
       return;
     }
 
@@ -70,5 +82,16 @@ export class ReportesComponent implements OnInit {
 
   porcentaje(valor: number): string {
     return `${valor.toFixed(2)} %`;
+  }
+
+  anchoOcupacion(valor: number, disponibles: number): string {
+    if (disponibles <= 0 || valor <= 0) return '0%';
+    return `${Math.min(100, Math.max(2, valor * 100 / disponibles))}%`;
+  }
+
+  criterioFueraDeServicio(criterio: string): string {
+    return criterio === 'ESTADO_ACTUAL'
+      ? 'Las habitaciones fuera de servicio se excluyen según su estado actual; no se reconstruye su estado histórico.'
+      : `Criterio de habitaciones fuera de servicio: ${criterio}.`;
   }
 }

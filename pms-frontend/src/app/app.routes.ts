@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { autenticadoGuard } from './auth.guard';
+import { autenticadoGuard, permisoGuard } from './auth.guard';
 import { RolesComponent } from './administracion/roles.component';
 import { BitacoraComponent } from './bitacora/bitacora.component';
 import { ReportesComponent } from './reportes/reportes.component';
@@ -72,19 +72,19 @@ export const routes: Routes = [
   {
     path: 'reportes',
     component: ReportesComponent,
-    canActivate: [autenticadoGuard],
+    canActivate: [permisoGuard('REPORTE_VER')],
     title: 'Reportes',
   },
   {
     path: 'bitacora',
     component: BitacoraComponent,
-    canActivate: [autenticadoGuard],
+    canActivate: [permisoGuard('REPORTE_VER')],
     title: 'Bitácora',
   },
   {
     path: 'roles',
     component: RolesComponent,
-    canActivate: [autenticadoGuard],
+    canActivate: [permisoGuard('USUARIO_ADMINISTRAR')],
     title: 'Roles y usuarios',
   },
   { path: 'salud', component: SaludComponent, title: 'Salud del sistema' },
