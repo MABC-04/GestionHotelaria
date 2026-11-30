@@ -52,6 +52,20 @@ export const routes: Routes = [
     canActivate: [autenticadoGuard],
     title: 'Limpieza',
   },
+  {
+    path: 'calendario',
+    loadComponent: () =>
+      import('./calendario/calendario.component').then((modulo) => modulo.CalendarioComponent),
+    canActivate: [autenticadoGuard],
+    title: 'Calendario de habitaciones',
+  },
+  {
+    path: 'tarifas',
+    loadComponent: () =>
+      import('./tarifas/tarifas.component').then((modulo) => modulo.TarifasComponent),
+    canActivate: [autenticadoGuard],
+    title: 'Tarifas',
+  },
   { path: 'salud', component: SaludComponent, title: 'Salud del sistema' },
   { path: '**', redirectTo: '' },
 ];

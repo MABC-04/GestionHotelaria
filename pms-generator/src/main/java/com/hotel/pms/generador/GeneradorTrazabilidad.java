@@ -27,7 +27,7 @@ import com.hotel.pms.modelo.validacion.Invariante;
  * matriz publicada nunca describe un estado que el código no tenga. Las
  * columnas de base de datos y de prueba se declaran aquí porque son decisiones
  * de implementación (no derivables del OCL) y se contrastan con las
- * migraciones {@code V1}–{@code V7}.</p>
+ * migraciones {@code V1}–{@code V8}.</p>
  */
 public final class GeneradorTrazabilidad {
 
@@ -173,7 +173,20 @@ public final class GeneradorTrazabilidad {
                             + "serialización conjunta de reserva y retención",
                     "`RetencionInventarioTest`; `RetencionInventarioIT`; "
                             + "`ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarEsIdempotente`, "
-                            + "`#confirmarRetencionVencidaPersisteExpiracion`"));
+                            + "`#confirmarRetencionVencidaPersisteExpiracion`"),
+            new EvidenciaFaseC("D0.2", "HU-07 (consulta; movimiento/drag-and-drop pendiente); HU-18",
+                    "`GET /api/calendario` y UI 7/14/30 con navegación, filtros, rangos `[)`, "
+                            + "reservas `PENDIENTE`/`CONFIRMADA`/`EN_CASA` y retenciones vigentes "
+                            + "deduplicadas, fecha/zona operativa y sin PII; tarifas GET lista/detalle, "
+                            + "POST/PATCH/estado y UI con `TARIFA_MODIFICAR`, bitácora e históricos; "
+                            + "Flyway V8 (`tarifa_activa_sin_solape`, `precio_noche_monto_positivo` "
+                            + "y triggers de vigencia/precios)",
+                    "`CalendarioControllerTest`, `CalendarioServiceTest`, `CalendarioIT`; "
+                            + "`TarifaControllerTest`, `InventarioServiceTest`, `InventarioServiceIT`, "
+                            + "`TarifasPreciosIT`; `calendario.component.spec.ts`, "
+                            + "`calendario.service.spec.ts`, `tarifas.component.spec.ts`, "
+                            + "`tarifa.service.spec.ts` (gates: backend 13/13; Angular 9/9 + build; "
+                            + "PostgreSQL 13 escenarios/0 omitidos; subset V8 4/4)"));
 
     private GeneradorTrazabilidad() {
     }
@@ -242,18 +255,19 @@ public final class GeneradorTrazabilidad {
                 .append("`process-classes`. No editar a mano.\n")
                 .append("> Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.\n\n");
 
-        sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1)\n");
-        sb.append("- **Estado:** C-01–C-22 y D0.1 implementados; C-23/C-24 pendientes manuales; "
-                + "Fase C continúa abierta\n");
+        sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)\n");
+        sb.append("- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta "
+                + "(movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; "
+                + "D1/S4 no iniciados; Fase C continúa abierta\n");
         sb.append("- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)\n");
         sb.append("- **Especificación:** `reservas.ocl` (")
                 .append(contextos.size()).append(" invariantes en ")
                 .append(new LinkedHashSet<>(contextos.values()).size()).append(" contextos)\n");
         sb.append("- **Implementación:** `CatalogoInvariantes` (")
                 .append(catalogo.size()).append(" validadores Java)\n");
-        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V7`"
+        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V8`"
                 + " (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, "
-                + "`V7__retenciones_por_habitacion.sql`)\n\n");
+                + "`V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`)\n\n");
 
         sb.append("## Resumen de enforcement\n\n");
         sb.append("| Mecanismo | Invariantes | Cobertura |\n|---|---:|---:|\n");

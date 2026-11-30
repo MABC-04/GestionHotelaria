@@ -2,8 +2,8 @@
 
 - **Fecha de cierre documental:** 2026-11-29
 - **Rama:** `master`; cierre validado sin crear commit
-- **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B y **Bloques 1–6 de Fase C
-  (C-00–C-22)** de `pms-reservas-plan-build.md`
+- **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B, **Bloques 1–6 de Fase C
+  (C-00–C-22)** y bloques D0.1/D0.2 autorizados
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
 - **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B y los
@@ -12,19 +12,19 @@
 
 ## En una frase
 
-El núcleo y los Bloques 1–6 de Fase C están validados: 53 invariantes y 19
-permisos, Flyway V1–V6, confirmación y RN-05/RN-06, check-in/estancias,
+El núcleo, los Bloques 1–6 de Fase C y D0.1/D0.2 están validados: 56 invariantes
+y 19 permisos, Flyway V1–V8, confirmación y RN-05/RN-06, check-in/estancias,
 folios/cargos/pagos simulados, check-out con comprobante interno no fiscal,
-housekeeping y UI Angular con aceptación Chromium. PostgreSQL conserva la
-autoridad concurrente. Fase C **no está completa** hasta C-23/C-24 y el gate
-definitivo del Bloque 7.
+housekeeping, retenciones TTL, calendario de consulta y administración tarifaria.
+PostgreSQL conserva la autoridad concurrente. Fase C **no está completa** hasta
+C-23/C-24 y el gate definitivo del Bloque 7.
 
 ## Qué está terminado y con qué evidencia
 
 | Elemento | Estado | Evidencia |
 |---|---|---|
 | Metamodelo `reservas.ecore` (24 clases, 12 enums, 5 tipos y 19 permisos) | ✅ | `MetamodeloTest` (6 tests) |
-| Catálogo OCL (53 invariantes) + implementación Java | ✅ | `CatalogoOclTest` (3 tests, sin deriva) |
+| Catálogo OCL (56 invariantes) + implementación Java | ✅ | `CatalogoOclTest` (3 tests, sin deriva) |
 | Reglas C-03/C-04 de estancia, folio y cobros | ✅ Bloque 2 | `FaseCModeloTest` (9 tests) |
 | Fixture `.xmi` con exactamente 2 violaciones | ✅ | `FixtureValidacionTest` (3 tests) |
 | Esquema `V1` (inventario, reservas, garantías, retenciones, bitácora) | ✅ | aplicado en PG 16.16 |
@@ -33,6 +33,8 @@ definitivo del Bloque 7.
 | Migración `V4` (permiso de confirmación y actor técnico) | ✅ | `ReservaIT#permisosConfirmacionYActorSistema` + actualización aislada V1→V4 |
 | Migración `V5` (estancia, folio, cargo y pago) | ✅ Bloque 2 | `EstanciaFolioIT` (9), instalación limpia V1–V6 |
 | Migración `V6` (roles y permisos operativos, sin usuarios) | ✅ Bloque 2 | `EstanciaFolioIT#permisosV6` + `ActualizacionV4V6IT` |
+| Migración `V7` (retenciones por habitación y TTL) | ✅ D0.1 | `RetencionInventarioIT` y regresiones de `ReservaIT` |
+| Migración `V8` (tarifas activas sin solape y vigencia de precios) | ✅ D0.2 | `TarifasPreciosIT` 4/4 |
 | `rh_sin_solape` (`EXCLUDE USING gist` + `btree_gist`) | ✅ | `SinSolapamientoIT` 5/5, `SQLState 23P01` |
 | M1 con 100 hilos → 1 confirmación, 99 rechazos | ✅ | `#concurrenciaCienHilos` |
 | `GET /health` (sonda JDBC + nº de migraciones) | ✅ | `SaludControllerTest` + smoke histórico del 2026-11-18 |
@@ -57,7 +59,7 @@ definitivo del Bloque 7.
 | C-21: cierre documental | ✅ Bloque 6 | `docs/verificacion-fase-c-bloque6.md` |
 | C-22: trazabilidad | ✅ Bloque 6 | 53 invariantes; evidencia C-01–C-20 y doble generación con SHA-256 idéntico |
 | Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ sin UI C | 8 archivos/12 tests; build producción 303.33 kB |
-| Matriz de trazabilidad generada (53 invariantes) | ✅ regenerada | `pms-generator` en `process-classes`; artefacto determinista |
+| Matriz de trazabilidad generada (56 invariantes) | ✅ regenerada | `pms-generator` en `process-classes`; artefacto determinista |
 | CI (PostgreSQL 16, matriz, Angular y gate de Failsafe) | ✅ escrito | `.github/workflows/ci.yml`; el gate exige reportes, total IT > 0 y `skipped = 0` |
 
 Evidencia histórica consolidada del 2026-11-29, no reejecutada en C-21/C-22:
@@ -135,12 +137,11 @@ regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 
 - **Fase C parcial:** C-00–C-22 y el Bloque 6 están cerrados. Faltan C-23/C-24
   y el gate definitivo del Bloque 7.
-- **Desviación temporal aprobada:** la confirmación no crea ni exige retención.
-  La retención con TTL de DEC-04/CU-02 sigue fuera y debe cerrarse antes de
-  considerar completo ese flujo.
-- La matriz generada contiene 53 invariantes. Los ocho nuevos tienen cobertura
-  focalizada en `FaseCModeloTest`; las garantías SQL correspondientes se prueban
-  en `EstanciaFolioIT`.
+- D0.1 cerró la desviación temporal de DEC-04: crear reservas exige una
+  retención y la confirmación garantizada la consume o expira atómicamente.
+- La matriz generada contiene 56 invariantes; D0.2 no modificó Ecore/OCL.
+- HU-07 sigue parcial: el tape chart es de consulta y el movimiento mediante
+  drag-and-drop permanece pendiente por decisión explícita de alcance.
 - Estancia, folio, cargo y pago ya están persistidos por V5. Bloqueos y grupos
   siguen solo modelados (S7).
 - PostgreSQL rechaza la repetición de `(folio_id, operacion_id)` por tipo; el
@@ -392,6 +393,20 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 
 
 ## Bitácora de cierres
+
+### Cierre D0.2 — 2026-11-29
+
+- Implementado exclusivamente HU-07/HU-18; D1 y S4 permanecen sin iniciar.
+- HU-07 entrega tape chart de consulta 7/14/30 días, navegación, filtros por
+  habitación/tipo/piso/estado, reservas y retenciones vigentes sin duplicación.
+  Drag-and-drop queda pendiente y HU-07 permanece parcialmente cubierta.
+- HU-18 entrega consulta, creación, modificación, activación y desactivación de
+  tarifas con vigencia, importes, permisos y auditoría.
+- V8 impide solapamientos de tarifas activas y precios fuera de vigencia sin
+  modificar V1–V7 ni los importes históricos de reservas.
+- Evidencia focalizada: backend 13/13, Angular 9/9 y build; PostgreSQL 13
+  escenarios distintos con 0 omitidos.
+- C-23/C-24 continúan pendientes de validación manual.
 
 ### Cierre D0.1 — 2026-11-29
 

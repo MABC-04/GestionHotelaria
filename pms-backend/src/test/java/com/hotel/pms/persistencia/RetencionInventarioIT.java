@@ -94,7 +94,7 @@ class RetencionInventarioIT {
     }
 
     @Test
-    @DisplayName("Flyway llega a V7 y PostgreSQL fija un TTL exacto de diez minutos")
+    @DisplayName("Flyway llega a V8 y PostgreSQL fija un TTL exacto de diez minutos")
     void creaConTtlExactoEIdempotenciaPorToken() throws SQLException {
         UUID id = UUID.randomUUID();
         String token = "ttl-" + id;
@@ -116,7 +116,7 @@ class RetencionInventarioIT {
                 assertEquals("ACTIVA", rs.getString(4));
             }
         }
-        assertEquals(7, escalarEntero("SELECT count(*) FROM flyway_schema_history"));
+        assertEquals(8, escalarEntero("SELECT count(*) FROM flyway_schema_history"));
     }
 
     @Test

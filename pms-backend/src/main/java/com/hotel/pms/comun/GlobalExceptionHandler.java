@@ -29,6 +29,12 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorApi> conflicto(DataIntegrityViolationException ex) {
         String estado = estadoSql(ex);
         if ("23P01".equals(estado)) {
+            if (esSolapamientoTarifa(ex)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(new ErrorApi("CONFLICTO_TARIFA_SOLAPADA",
+                                "Ya existe una tarifa activa para ese tipo, plan y vigencia.",
+                                Map.of()));
+            }
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(new ErrorApi("CONFLICTO_SOLAPAMIENTO",
                             "Esa habitación ya está vendida en esas fechas.", Map.of()));
@@ -52,6 +58,12 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorApi> persistencia(DataAccessException ex) {
         String estado = estadoSql(ex);
         if ("23P01".equals(estado)) {
+            if (esSolapamientoTarifa(ex)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(new ErrorApi("CONFLICTO_TARIFA_SOLAPADA",
+                                "Ya existe una tarifa activa para ese tipo, plan y vigencia.",
+                                Map.of()));
+            }
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(new ErrorApi("CONFLICTO_SOLAPAMIENTO",
                             "Esa habitación ya está ocupada o retenida en esas fechas.", Map.of()));
@@ -139,5 +151,15 @@ public class GlobalExceptionHandler {
             }
         }
         return null;
+    }
+
+    private static boolean esSolapamientoTarifa(Throwable ex) {
+        for (Throwable actual = ex; actual != null; actual = actual.getCause()) {
+            if (actual.getMessage() != null
+                    && actual.getMessage().contains("tarifa_activa_sin_solape")) {
+                return true;
+            }
+        }
+        return false;
     }
 }

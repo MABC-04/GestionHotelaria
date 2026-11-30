@@ -20,5 +20,20 @@ public record TarifaDto(
         Integer estanciaMaxima,
         Integer cierreLlegadaDias,
         LocalDate vigenciaInicio,
-        LocalDate vigenciaFin) {
+        LocalDate vigenciaFin,
+        boolean activa,
+        BigDecimal montoPorNoche,
+        BigDecimal impuestoPorcentaje) {
+
+    /** Constructor compatible con consumidores anteriores del DTO Java. */
+    public TarifaDto(UUID id, String codigo, String nombre, String tipoCodigo,
+            String plan, String politicaCodigo, Integer horasLimite,
+            Integer cargoNoches, BigDecimal cargoPorcentaje, boolean reembolsable,
+            Integer estanciaMinima, Integer estanciaMaxima, Integer cierreLlegadaDias,
+            LocalDate vigenciaInicio, LocalDate vigenciaFin) {
+        this(id, codigo, nombre, tipoCodigo, plan, politicaCodigo, horasLimite,
+                cargoNoches, cargoPorcentaje, reembolsable, estanciaMinima,
+                estanciaMaxima, cierreLlegadaDias, vigenciaInicio, vigenciaFin,
+                true, null, null);
+    }
 }

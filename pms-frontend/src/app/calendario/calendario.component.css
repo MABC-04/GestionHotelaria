@@ -1,0 +1,67 @@
+.controles { display: grid; gap: 18px; }
+.periodo, .acciones-filtro, .leyenda { display: flex; flex-wrap: wrap; gap: 8px; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
+.acciones-filtro { grid-column: 1 / -1; }
+.resumen { color: var(--tenue); font-size: .82rem; }
+.leyenda { margin: 14px 0 8px; color: var(--tenue); font-size: .78rem; }
+.leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.muestra { width: 18px; height: 10px; border-radius: 3px; }
+.pendiente, .ocupacion--pendiente { background: #d99b31; }
+.confirmada, .ocupacion--confirmada { background: #3478a5; }
+.en-casa, .ocupacion--en_casa { background: var(--verde); }
+.retencion { border: 2px dashed #7d668e; background: #eee7f2; }
+.grafico-contenedor {
+  overflow-x: auto;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+.grafico-contenedor:focus { outline: 3px solid rgb(168 135 63 / 35%); outline-offset: 2px; }
+.fila { display: grid; position: relative; }
+.encabezado { position: sticky; top: 0; z-index: 4; }
+.habitacion-cabecera, .habitacion-dato {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  padding: 10px;
+  border-right: 1px solid var(--borde);
+  background: var(--superficie-2);
+}
+.habitacion-dato { display: flex; flex-direction: column; z-index: 2; }
+.habitacion-dato small { color: var(--tenue); font-size: .68rem; }
+.dia-cabecera {
+  padding: 7px 2px;
+  border-right: 1px solid var(--borde);
+  background: var(--superficie-2);
+  text-align: center;
+  font-size: .76rem;
+}
+.dia-cabecera small { display: block; color: var(--tenue); }
+.habitacion-fila { min-height: 58px; border-top: 1px solid var(--borde); }
+.celda { min-width: 0; border-right: 1px solid var(--borde); background: linear-gradient(#fffdf9, #faf7f1); }
+.barra {
+  grid-row: 1;
+  align-self: center;
+  z-index: 1;
+  min-width: 0;
+  margin: 6px 3px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  color: white;
+  font-size: .7rem;
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barra:focus-visible { outline: 3px solid var(--texto); outline-offset: 1px; }
+.barra--retencion {
+  border: 2px dashed #7d668e;
+  background: #eee7f2;
+  color: #554360;
+}
+@media (max-width: 600px) {
+  .controles { padding: 18px; }
+  .periodo .boton { flex: 1 1 120px; }
+}

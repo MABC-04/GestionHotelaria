@@ -17,6 +17,12 @@
       @if (auth.tienePermiso('HABITACION_ESTADO_CAMBIAR')) {
         <a routerLink="/limpieza" routerLinkActive="activo">Limpieza</a>
       }
+      @if (auth.tienePermiso('REPORTE_VER')) {
+        <a routerLink="/calendario" routerLinkActive="activo">Calendario</a>
+      }
+      @if (auth.autenticado()) {
+        <a routerLink="/tarifas" routerLinkActive="activo">Tarifas</a>
+      }
       <a routerLink="/salud" routerLinkActive="activo">Salud</a>
     </nav>
     <div class="cabecera__meta">

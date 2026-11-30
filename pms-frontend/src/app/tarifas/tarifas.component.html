@@ -1,0 +1,141 @@
+<app-encabezado-pagina
+  etiqueta="Inventario"
+  titulo="Tarifas"
+  subtitulo="Consulta vigencias, planes e importes por noche."
+>
+  @if (puedeModificar()) {
+    <button class="boton" type="button" (click)="nueva()" [disabled]="enviando() || cargando()">Nueva tarifa</button>
+  }
+</app-encabezado-pagina>
+
+<app-aviso>
+  Los cambios de tarifa no modifican importes históricos: las reservas ya contratadas conservan su total.
+</app-aviso>
+@if (error(); as mensaje) {
+  <app-aviso tipo="error"><span aria-live="assertive">{{ mensaje }}</span></app-aviso>
+}
+@if (exito(); as mensaje) {
+  <app-aviso><span aria-live="polite">{{ mensaje }}</span></app-aviso>
+}
+
+@if (puedeModificar()) {
+  <section class="panel editor" aria-labelledby="titulo-formulario">
+    <h2 id="titulo-formulario">{{ editandoId() ? 'Editar tarifa' : 'Crear tarifa' }}</h2>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="formulario">
+        <label class="campo">
+          <span>Código</span>
+          <input formControlName="codigo" maxlength="30" required [attr.aria-invalid]="mostrarError('codigo')" />
+          @if (mostrarError('codigo')) { <small class="error-campo">Código requerido, máximo 30 caracteres.</small> }
+        </label>
+        <label class="campo">
+          <span>Nombre</span>
+          <input formControlName="nombre" maxlength="80" required [attr.aria-invalid]="mostrarError('nombre')" />
+          @if (mostrarError('nombre')) { <small class="error-campo">Nombre requerido, máximo 80 caracteres.</small> }
+        </label>
+        <label class="campo">
+          <span>Tipo de habitación</span>
+          <select formControlName="tipoCodigo" required>
+            @for (tipo of tipos(); track tipo) { <option [value]="tipo">{{ tipo }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Política de cancelación</span>
+          <select formControlName="politicaCodigo" required [attr.aria-invalid]="mostrarError('politicaCodigo')">
+            <option value="">Selecciona una política</option>
+            @for (politica of politicas(); track politica) { <option [value]="politica">{{ politica }}</option> }
+          </select>
+          @if (mostrarError('politicaCodigo')) { <small class="error-campo">Selecciona una política existente.</small> }
+        </label>
+        <label class="campo">
+          <span>Plan</span>
+          <select formControlName="plan" required>
+            @for (plan of planes; track plan.valor) { <option [value]="plan.valor">{{ plan.etiqueta }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Vigencia desde</span>
+          <input type="date" formControlName="vigenciaInicio" required />
+        </label>
+        <label class="campo">
+          <span>Vigencia hasta</span>
+          <input type="date" formControlName="vigenciaFin" required />
+        </label>
+        <label class="campo">
+          <span>Estancia mínima</span>
+          <input type="number" formControlName="estanciaMinima" min="1" step="1" required />
+          @if (mostrarError('estanciaMinima')) { <small class="error-campo">Debe ser al menos 1 noche.</small> }
+        </label>
+        <label class="campo">
+          <span>Estancia máxima (0 sin límite)</span>
+          <input type="number" formControlName="estanciaMaxima" min="0" step="1" required />
+        </label>
+        <label class="campo">
+          <span>Cierre de llegada (días)</span>
+          <input type="number" formControlName="cierreLlegadaDias" min="0" max="3650" step="1" required />
+        </label>
+        <label class="campo">
+          <span>Monto por noche</span>
+          <input type="number" formControlName="montoPorNoche" min="0.01" step="0.01" required />
+          @if (mostrarError('montoPorNoche')) { <small class="error-campo">El monto debe ser mayor que cero.</small> }
+        </label>
+        <label class="campo">
+          <span>Impuesto (%)</span>
+          <input type="number" formControlName="impuestoPorcentaje" min="0" max="100" step="0.01" required />
+          @if (mostrarError('impuestoPorcentaje')) { <small class="error-campo">Usa un valor entre 0 y 100.</small> }
+        </label>
+      </div>
+      @if (formulario.hasError('vigencia') && (formulario.touched || formulario.dirty)) {
+        <p class="error-campo" role="alert">La fecha inicial no puede ser posterior a la final.</p>
+      }
+      @if (formulario.hasError('estancia') && (formulario.touched || formulario.dirty)) {
+        <p class="error-campo" role="alert">La estancia máxima debe ser 0 o igual o mayor que la mínima.</p>
+      }
+      <div class="acciones">
+        <button class="boton" type="submit" [disabled]="enviando() || cargando()">
+          {{ enviando() ? 'Guardando…' : (editandoId() ? 'Guardar cambios' : 'Crear tarifa') }}
+        </button>
+        @if (editandoId()) {
+          <button class="boton boton--suave" type="button" (click)="nueva()" [disabled]="enviando()">Cancelar edición</button>
+        }
+      </div>
+    </form>
+  </section>
+}
+
+@if (cargando()) {
+  <app-estado-vacio mensaje="Consultando tarifas…" />
+} @else if (tarifas().length === 0) {
+  <app-estado-vacio mensaje="No hay tarifas registradas." />
+} @else {
+  <section class="tarjetas" aria-label="Tarifas registradas">
+    @for (tarifa of tarifas(); track tarifa.id) {
+      <article class="panel tarifa">
+        <div class="tarifa__cabecera">
+          <div>
+            <p class="etiqueta">{{ tarifa.codigo }}</p>
+            <h2>{{ tarifa.nombre }}</h2>
+          </div>
+          <span class="pildora" [class.inactiva]="!tarifa.activa">{{ tarifa.activa ? 'Activa' : 'Inactiva' }}</span>
+        </div>
+        <dl>
+          <div><dt>Tipo / plan</dt><dd>{{ tarifa.tipoCodigo }} · {{ tarifa.plan }}</dd></div>
+          <div><dt>Política</dt><dd>{{ tarifa.politicaCodigo }}</dd></div>
+          <div><dt>Vigencia</dt><dd>{{ tarifa.vigenciaInicio }} → {{ tarifa.vigenciaFin }}</dd></div>
+          <div><dt>Monto por noche</dt><dd>{{ tarifa.montoPorNoche }} + {{ tarifa.impuestoPorcentaje }}% impuesto</dd></div>
+          <div><dt>Estancia</dt><dd>Mín. {{ tarifa.estanciaMinima }} · Máx. {{ tarifa.estanciaMaxima || 'sin límite' }}</dd></div>
+        </dl>
+        @if (puedeModificar()) {
+          <div class="acciones">
+            <button class="boton boton--suave" type="button" (click)="editar(tarifa)"
+              [disabled]="cargando() || enviando() || cambiandoEstadoId() !== null">Editar</button>
+            <button class="boton boton--suave" type="button" (click)="cambiarEstado(tarifa)"
+              [disabled]="cargando() || enviando() || cambiandoEstadoId() !== null">
+              {{ cambiandoEstadoId() === tarifa.id ? 'Actualizando…' : (tarifa.activa ? 'Desactivar' : 'Activar') }}
+            </button>
+          </div>
+        }
+      </article>
+    }
+  </section>
+}

@@ -1,0 +1,17 @@
+.editor { margin: 20px 0; }
+.editor h2, .tarifa h2 { margin: 0 0 14px; font-family: var(--serif); }
+.formulario { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.error-campo { color: var(--rojo); font-size: .75rem; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 20px; }
+.tarifa__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.tarifa__cabecera h2 { margin-top: 5px; }
+.inactiva { color: var(--rojo); border-color: rgb(181 69 61 / 35%); }
+dl { margin: 0; display: grid; gap: 9px; }
+dl div { display: grid; grid-template-columns: minmax(90px, .8fr) 1.4fr; gap: 10px; border-top: 1px solid var(--borde); padding-top: 8px; }
+dt { color: var(--tenue); font-size: .75rem; }
+dd { margin: 0; font-size: .84rem; }
+@media (max-width: 600px) {
+  .editor, .tarifa { padding: 19px; }
+  .tarjetas { grid-template-columns: 1fr; }
+}

@@ -3,12 +3,12 @@
 > Documento **generado automáticamente** por `pms-generator` en la fase `process-classes`. No editar a mano.
 > Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.
 
-- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1)
-- **Estado:** C-01–C-22 y D0.1 implementados; C-23/C-24 pendientes manuales; Fase C continúa abierta
+- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)
+- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; D1/S4 no iniciados; Fase C continúa abierta
 - **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)
 - **Especificación:** `reservas.ocl` (56 invariantes en 15 contextos)
 - **Implementación:** `CatalogoInvariantes` (56 validadores Java)
-- **Persistencia:** migraciones Flyway `V1`–`V7` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`)
+- **Persistencia:** migraciones Flyway `V1`–`V8` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`)
 
 ## Resumen de enforcement
 
@@ -56,6 +56,7 @@
 | C-14–C-17 | operación UI de C-01 y C-08–C-13 | `reserva-detalle`, `estancias`, `limpieza`; servicios de estancia, folio y limpieza | `reserva-detalle.component.spec.ts`, `estancia-detalle.component.spec.ts`, `limpieza.component.spec.ts`, `operaciones-http.spec.ts` |
 | C-18–C-20 | aceptación operativa; HU-15 | flujo integrado y actualización periódica de housekeeping | `flujo-hotel.spec.ts`; `estancia-detalle.component.spec.ts` |
 | D0.1 | DEC-04; CU-02; HU-06 | modelo MDD de retención por habitación; Flyway V7; serialización conjunta de reserva y retención | `RetencionInventarioTest`; `RetencionInventarioIT`; `ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarEsIdempotente`, `#confirmarRetencionVencidaPersisteExpiracion` |
+| D0.2 | HU-07 (consulta; movimiento/drag-and-drop pendiente); HU-18 | `GET /api/calendario` y UI 7/14/30 con navegación, filtros, rangos `[)`, reservas `PENDIENTE`/`CONFIRMADA`/`EN_CASA` y retenciones vigentes deduplicadas, fecha/zona operativa y sin PII; tarifas GET lista/detalle, POST/PATCH/estado y UI con `TARIFA_MODIFICAR`, bitácora e históricos; Flyway V8 (`tarifa_activa_sin_solape`, `precio_noche_monto_positivo` y triggers de vigencia/precios) | `CalendarioControllerTest`, `CalendarioServiceTest`, `CalendarioIT`; `TarifaControllerTest`, `InventarioServiceTest`, `InventarioServiceIT`, `TarifasPreciosIT`; `calendario.component.spec.ts`, `calendario.service.spec.ts`, `tarifas.component.spec.ts`, `tarifa.service.spec.ts` (gates: backend 13/13; Angular 9/9 + build; PostgreSQL 13 escenarios/0 omitidos; subset V8 4/4) |
 
 ## Matriz completa
 

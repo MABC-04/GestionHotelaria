@@ -46,7 +46,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(reglas -> reglas
                         .requestMatchers("/health", "/actuator/**", "/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/propiedad", "/api/habitaciones",
-                                "/api/tarifas", "/api/disponibilidad", "/api/tablero").permitAll()
+                                "/api/disponibilidad", "/api/tablero").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class)
                 .build();

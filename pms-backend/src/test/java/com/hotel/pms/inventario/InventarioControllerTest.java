@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -67,5 +68,15 @@ class InventarioControllerTest {
                 .andExpect(jsonPath("$[0].politicaCodigo").value("MODERADA"))
                 .andExpect(jsonPath("$[0].estanciaMinima").value(1))
                 .andExpect(jsonPath("$[0].vigenciaFin").value("2026-12-31"));
+    }
+
+    @Test
+    @WithAnonymousUser
+    @DisplayName("GET lista y detalle de tarifas exigen autenticación")
+    void tarifasExigenAutenticacion() throws Exception {
+        mvc.perform(get("/api/tarifas"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/tarifas/{id}", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized());
     }
 }

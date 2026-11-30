@@ -1,0 +1,139 @@
+<app-encabezado-pagina
+  etiqueta="Operación"
+  titulo="Calendario de habitaciones"
+  subtitulo="Ocupación por noche; la fecha de salida no ocupa celda."
+/>
+
+<section class="panel controles" aria-label="Controles del calendario">
+  <div class="periodo">
+    <button class="boton boton--suave" type="button" (click)="mover(-1)" [disabled]="cargando()">
+      Periodo anterior
+    </button>
+    <button class="boton boton--suave" type="button" (click)="irHoy()" [disabled]="cargando()">Hoy</button>
+    <button class="boton boton--suave" type="button" (click)="mover(1)" [disabled]="cargando()">
+      Periodo siguiente
+    </button>
+  </div>
+
+  <form class="filtros" (submit)="consultar(); $event.preventDefault()">
+    <label class="campo">
+      <span>Días visibles</span>
+      <select [value]="dias()" (change)="cambiarDias($any($event.target).value)">
+        <option value="7">7 días</option>
+        <option value="14">14 días</option>
+        <option value="30">30 días</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Tipo</span>
+      <select [value]="tipo()" (change)="tipo.set($any($event.target).value)">
+        <option value="">Todos</option>
+        @for (opcion of tiposConocidos(); track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      <span>Piso</span>
+      <select [value]="piso() ?? ''" (change)="cambiarPiso($any($event.target).value)">
+        <option value="">Todos</option>
+        @for (opcion of pisosConocidos(); track opcion) {
+          <option [value]="opcion">Piso {{ opcion }}</option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      <span>Habitación</span>
+      <input
+        type="search"
+        placeholder="Número"
+        [value]="habitacion()"
+        (input)="habitacion.set($any($event.target).value)"
+      />
+    </label>
+    <label class="campo">
+      <span>Estado de reserva</span>
+      <select [value]="estado()" (change)="estado.set($any($event.target).value)">
+        <option value="">Todos</option>
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="CONFIRMADA">Confirmada</option>
+        <option value="EN_CASA">En casa</option>
+      </select>
+    </label>
+    <div class="acciones-filtro">
+      <button class="boton" type="submit" [disabled]="cargando()">Aplicar filtros</button>
+      <button class="boton boton--suave" type="button" (click)="limpiarFiltros()" [disabled]="cargando()">
+        Limpiar
+      </button>
+    </div>
+  </form>
+</section>
+
+@if (error(); as mensaje) {
+  <app-aviso tipo="error"><span aria-live="assertive">{{ mensaje }}</span></app-aviso>
+}
+
+@if (cargando()) {
+  <app-estado-vacio mensaje="Consultando ocupación…" />
+} @else if (calendario(); as datos) {
+  <p class="resumen" aria-live="polite">
+    {{ datos.desde }} a {{ datos.hasta }} (fin exclusivo) · fecha operativa {{ datos.fechaOperativa }} ·
+    {{ datos.zonaHoraria }}
+  </p>
+  @if (datos.habitaciones.length === 0) {
+    <app-estado-vacio mensaje="No hay habitaciones que coincidan con los filtros." />
+  } @else {
+    <div class="leyenda" aria-label="Leyenda del calendario">
+      <span><i class="muestra pendiente"></i>Pendiente</span>
+      <span><i class="muestra confirmada"></i>Confirmada</span>
+      <span><i class="muestra en-casa"></i>En casa</span>
+      <span><i class="muestra retencion"></i>Retención activa</span>
+    </div>
+    <div class="grafico-contenedor" tabindex="0" aria-label="Calendario; desplázate horizontalmente para ver todos los días">
+      <div class="grafico" role="table" [style.min-width]="anchoMinimo()">
+        <div class="fila encabezado" role="row" [style.grid-template-columns]="columnas()">
+          <div role="columnheader" class="habitacion-cabecera">Habitación</div>
+          @for (fecha of fechas(); track fecha) {
+            <div role="columnheader" class="dia-cabecera">
+              <span>{{ fecha.slice(8, 10) }}</span>
+              <small>{{ fecha.slice(5, 7) }}</small>
+            </div>
+          }
+        </div>
+        @for (cuarto of datos.habitaciones; track cuarto.id) {
+          <div class="fila habitacion-fila" role="row" [style.grid-template-columns]="columnas()">
+            <div role="rowheader" class="habitacion-dato">
+              <strong>{{ cuarto.numero }}</strong>
+              <small>Piso {{ cuarto.piso }} · {{ cuarto.tipo }}</small>
+            </div>
+            @for (fecha of fechas(); track fecha) {
+              <div class="celda" role="cell" [attr.aria-label]="cuarto.numero + ', ' + fecha"></div>
+            }
+            @for (ocupacion of cuarto.ocupaciones; track ocupacion.reservaId) {
+              @if (tramo(ocupacion.entrada, ocupacion.salida); as segmento) {
+                <a
+                  class="barra ocupacion"
+                  [class]="claseEstado(ocupacion)"
+                  [style.grid-column]="segmento.columna"
+                  [routerLink]="['/reservas', ocupacion.reservaId]"
+                  [attr.aria-label]="etiquetaOcupacion(ocupacion, segmento.noches)"
+                  [title]="etiquetaOcupacion(ocupacion, segmento.noches)"
+                >{{ ocupacion.codigoConfirmacion }}</a>
+              }
+            }
+            @for (retencion of cuarto.retenciones; track retencion.id) {
+              @if (tramo(retencion.entrada, retencion.salida); as segmento) {
+                <span
+                  class="barra barra--retencion"
+                  [style.grid-column]="segmento.columna"
+                  [attr.aria-label]="etiquetaRetencion(retencion, segmento.noches)"
+                  [title]="etiquetaRetencion(retencion, segmento.noches)"
+                >Retención</span>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+}
