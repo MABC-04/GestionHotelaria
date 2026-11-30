@@ -5,7 +5,7 @@ import { AuthService } from '../auth.service';
 import { BitacoraEntry, BitacoraService } from '../bitacora.service';
 import { mensajeErrorApi } from '../error-api';
 import { HuespedService, Perfil } from '../huesped.service';
-import { ReservaDetalle, ReservaService } from '../reserva.service';
+import { ReservaDetalle, ReservaService, ResultadoNoShow } from '../reserva.service';
 import { AvisoComponent, EncabezadoPaginaComponent, EstadoVacioComponent, TarjetaDatoComponent } from '../ui/ui';
 
 @Component({
@@ -39,6 +39,7 @@ export class ReservaDetalleComponent implements OnInit {
   readonly notasPerfil = signal('');
   readonly preferenciasPerfil = signal('');
   readonly entradasBitacora = signal<BitacoraEntry[]>([]);
+  readonly resultadoNoShow = signal<ResultadoNoShow | null>(null);
 
   ngOnInit(): void {
     this.cargar();
@@ -171,6 +172,27 @@ export class ReservaDetalleComponent implements OnInit {
     });
   }
 
+  registrarNoShow(): void {
+    if (this.enviando()) return;
+    const confirmado = window.confirm(
+      'Registrar no-show manual. Se aplicará el cargo de la política de cancelación y la habitación quedará libre.',
+    );
+    if (!confirmado) return;
+    this.iniciarEnvio();
+    this.servicio.registrarNoShow(this.id, crypto.randomUUID()).subscribe({
+      next: (resultado) => {
+        this.resultadoNoShow.set(resultado);
+        this.enviando.set(false);
+        this.exito.set('No-show registrado.');
+        this.cargar();
+      },
+      error: (error) => {
+        this.error.set(mensajeErrorApi(error, 'No se pudo registrar el no-show.'));
+        this.enviando.set(false);
+      },
+    });
+  }
+
   actualizarMotivo(tipo: 'llegada' | 'habitacion', evento: Event): void {
     const valor = (evento.target as HTMLTextAreaElement).value;
     (tipo === 'llegada' ? this.motivoLlegadaAnticipada : this.motivoEstadoHabitacion).set(valor);
@@ -185,6 +207,28 @@ export class ReservaDetalleComponent implements OnInit {
 
   valorBitacora(valor: string | null): string {
     return valor ?? '—';
+  }
+
+  /** Estados agregados por el servidor; el backend los omite sin permiso. */
+  textoIntegracion(valor: string | null | undefined): string {
+    if (!valor) return '—';
+    const etiquetas: Record<string, string> = {
+      SIN_PAGO: 'Sin pago registrado',
+      PENDIENTE: 'Pendiente',
+      APROBADO: 'Aprobado',
+      RECHAZADO: 'Rechazado',
+      CANCELADO: 'Cancelado',
+      REEMBOLSADO: 'Reembolsado',
+      SIN_PRE_REGISTRO: 'No iniciado',
+      BORRADOR: 'Borrador',
+      COMPLETADO: 'Completado',
+      VENCIDO: 'Vencido',
+      SIN_NOTIFICACIONES: 'Sin envíos',
+      ENVIADA: 'Enviada',
+      FALLIDA: 'Fallida',
+      CANCELADA: 'Cancelada',
+    };
+    return etiquetas[valor] ?? valor;
   }
 
   private iniciarEnvio(): void {

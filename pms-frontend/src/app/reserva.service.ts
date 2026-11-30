@@ -35,6 +35,9 @@ export interface ReservaDetalle extends ReservaResumen {
   cargoCancelacion: number;
   motivoCancelacion: string | null;
   lineas: LineaReserva[];
+  estadoPago: string | null;
+  estadoPreRegistro: string | null;
+  estadoNotificaciones: string | null;
 }
 
 export interface CrearReserva {
@@ -54,6 +57,16 @@ export interface Cancelacion {
   id: string;
   estado: string;
   cargo: number;
+}
+
+export interface ResultadoNoShow {
+  reservaId: string;
+  estado: string;
+  modalidad: string;
+  fechaOperativa: string;
+  cargoSegunPolitica: number;
+  cargoPendiente: number;
+  registradoEn: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -89,5 +102,12 @@ export class ReservaService {
 
   cancelar(id: string, motivo: string): Observable<Cancelacion> {
     return this.http.post<Cancelacion>(`/api/reservas/${id}/cancelar`, { motivo });
+  }
+
+  /** No-show manual: la clave idempotente evita duplicar el cargo. */
+  registrarNoShow(id: string, clave: string): Observable<ResultadoNoShow> {
+    return this.http.post<ResultadoNoShow>(`/api/reservas/${id}/no-show`, null, {
+      headers: { 'Idempotency-Key': clave },
+    });
   }
 }

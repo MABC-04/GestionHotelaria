@@ -50,7 +50,8 @@ public class ReservaService {
             """;
 
     private static final String SQL_TARIFA_VIGENTE = """
-            SELECT id, politica_cancelacion_id, codigo
+            SELECT id, politica_cancelacion_id, codigo, estancia_minima,
+                   estancia_maxima, cierre_llegada_dias, cierre_salida_dias
               FROM tarifa
              WHERE tipo_habitacion_id = :tipo
                AND activa
@@ -238,7 +239,7 @@ public class ReservaService {
                 .update();
 
         registrarModificacion(id, actual, solicitud, habitacion, total, usuario);
-        return obtener(id);
+        return obtener(id, usuario);
     }
 
     @Transactional
@@ -319,7 +320,7 @@ public class ReservaService {
                     "La retención venció y la reserva fue expirada");
         }
         bitacora(id, usuario.id(), "CONFIRMAR", "PENDIENTE", "CONFIRMADA", "estado");
-        return obtener(id);
+        return obtener(id, usuario);
     }
 
     /**
@@ -381,7 +382,23 @@ public class ReservaService {
                 .list();
     }
 
+    /** Vista interna completa; las respuestas HTTP usan {@link #obtener(UUID, UsuarioAutenticado)}. */
     public ReservaDetalleDto obtener(UUID id) {
+        return detalle(id, true, true);
+    }
+
+    /**
+     * La ficha aplica minimización por permiso: el estado financiero exige
+     * FOLIO_LEER y los estados operativos ESTANCIA_LEER. Sin permiso el campo
+     * viaja nulo, nunca se sustituye por datos internos.
+     */
+    public ReservaDetalleDto obtener(UUID id, UsuarioAutenticado usuario) {
+        boolean financiero = usuario != null && usuario.permisos().contains("FOLIO_LEER");
+        boolean operativo = usuario != null && usuario.permisos().contains("ESTANCIA_LEER");
+        return detalle(id, financiero, operativo);
+    }
+
+    private ReservaDetalleDto detalle(UUID id, boolean verPago, boolean verOperacion) {
         ReservaRow reserva = reserva(id);
         List<LineaReservaDto> lineas = jdbc.sql(SQL_LINEAS)
                 .param("id", id)
@@ -394,6 +411,9 @@ public class ReservaService {
                         rs.getInt("noches"),
                         rs.getBigDecimal("precio_total")))
                 .list();
+        String pago = verPago ? estadoPago(id) : null;
+        String preRegistro = verOperacion ? estadoPreRegistro(id) : null;
+        String notificaciones = verOperacion ? estadoNotificaciones(id) : null;
         return jdbc.sql(SQL_DETALLE)
                 .param("id", id)
                 .query((rs, fila) -> new ReservaDetalleDto(
@@ -412,9 +432,47 @@ public class ReservaService {
                         rs.getString("politica"),
                         rs.getBigDecimal("cargo_cancelacion"),
                         rs.getString("motivo_cancelacion"),
-                        lineas))
+                        lineas,
+                        pago,
+                        preRegistro,
+                        notificaciones))
                 .optional()
                 .orElseThrow(() -> new RecursoNoEncontradoException("Reserva no encontrada: " + id));
+    }
+
+    private String estadoPago(UUID id) {
+        return jdbc.sql("""
+                SELECT estado FROM transaccion_pago
+                 WHERE reserva_id = :id
+                 ORDER BY creada_en DESC, id DESC
+                 LIMIT 1
+                """).param("id", id).query(String.class).optional().orElse("SIN_PAGO");
+    }
+
+    private String estadoPreRegistro(UUID id) {
+        return jdbc.sql("""
+                SELECT CASE
+                    WHEN pr.estado = 'BORRADOR'
+                     AND (cp.revocada_en IS NOT NULL OR cp.expira_en <= CURRENT_TIMESTAMP)
+                    THEN 'VENCIDO' ELSE pr.estado END
+                  FROM pre_registro pr
+                  JOIN credencial_publica cp ON cp.id = pr.credencial_publica_id
+                 WHERE pr.reserva_id = :id
+                """).param("id", id).query(String.class).optional()
+                .orElse("SIN_PRE_REGISTRO");
+    }
+
+    private String estadoNotificaciones(UUID id) {
+        return jdbc.sql("""
+                SELECT CASE
+                    WHEN count(*) = 0 THEN 'SIN_NOTIFICACIONES'
+                    WHEN bool_or(estado = 'FALLIDA') THEN 'FALLIDA'
+                    WHEN bool_or(estado IN ('PENDIENTE', 'EN_PROCESO')) THEN 'PENDIENTE'
+                    WHEN bool_or(estado = 'ENVIADA') THEN 'ENVIADA'
+                    ELSE 'CANCELADA' END
+                  FROM notificacion_smtp_outbox
+                 WHERE reserva_id = :id
+                """).param("id", id).query(String.class).single();
     }
 
     // ---------------------------------------------------------------- ayudas
@@ -448,10 +506,15 @@ public class ReservaService {
                 .query((rs, fila) -> new TarifaInfo(
                         rs.getObject("id", UUID.class),
                         rs.getObject("politica_cancelacion_id", UUID.class),
-                        rs.getString("codigo")))
+                        rs.getString("codigo"),
+                        rs.getInt("estancia_minima"),
+                        rs.getInt("estancia_maxima"),
+                        rs.getInt("cierre_llegada_dias"),
+                        rs.getInt("cierre_salida_dias")))
                 .optional()
                 .orElseThrow(() -> new ReglaNegocioException(
                         "No hay tarifa vigente para la habitación solicitada"));
+        validarRestricciones(elegida, desde, hasta, propiedad().fechaOperativa());
 
         BigDecimal total = BigDecimal.ZERO;
         for (LocalDate noche = desde; noche.isBefore(hasta); noche = noche.plusDays(1)) {
@@ -734,7 +797,28 @@ public class ReservaService {
             UUID id, LocalTime horaLimite, String zonaHoraria, LocalDate fechaOperativa) {
     }
 
-    private record TarifaInfo(UUID id, UUID politicaId, String codigo) {
+    private static void validarRestricciones(
+            TarifaInfo tarifa, LocalDate entrada, LocalDate salida, LocalDate fechaOperativa) {
+        long noches = java.time.temporal.ChronoUnit.DAYS.between(entrada, salida);
+        if (noches < tarifa.estanciaMinima()) {
+            throw new ReglaNegocioException("La estancia no alcanza el mínimo de la tarifa");
+        }
+        if (tarifa.estanciaMaxima() > 0 && noches > tarifa.estanciaMaxima()) {
+            throw new ReglaNegocioException("La estancia supera el máximo de la tarifa");
+        }
+        long diasLlegada = java.time.temporal.ChronoUnit.DAYS.between(fechaOperativa, entrada);
+        long diasSalida = java.time.temporal.ChronoUnit.DAYS.between(fechaOperativa, salida);
+        if (diasLlegada < tarifa.cierreLlegadaDias()) {
+            throw new ReglaNegocioException("La tarifa tiene cerrada la llegada solicitada");
+        }
+        if (diasSalida < tarifa.cierreSalidaDias()) {
+            throw new ReglaNegocioException("La tarifa tiene cerrada la salida solicitada");
+        }
+    }
+
+    private record TarifaInfo(UUID id, UUID politicaId, String codigo,
+            int estanciaMinima, int estanciaMaxima,
+            int cierreLlegadaDias, int cierreSalidaDias) {
     }
 
     private record PoliticaInfo(String codigo, int horasLimite, int cargoNoches, BigDecimal cargoPorcentaje) {

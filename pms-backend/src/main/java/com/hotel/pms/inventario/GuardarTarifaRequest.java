@@ -26,5 +26,16 @@ public record GuardarTarifaRequest(
         @NotNull @Min(0) Integer estanciaMaxima,
         @NotNull @Min(0) @Max(3650) Integer cierreLlegadaDias,
         @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal montoPorNoche,
-        @NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal impuestoPorcentaje) {
+        @NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal impuestoPorcentaje,
+        @Min(0) @Max(3650) Integer cierreSalidaDias) {
+
+    public GuardarTarifaRequest(String codigo, String nombre, String tipoCodigo,
+            String politicaCodigo, String plan, LocalDate vigenciaInicio,
+            LocalDate vigenciaFin, Integer estanciaMinima, Integer estanciaMaxima,
+            Integer cierreLlegadaDias, BigDecimal montoPorNoche,
+            BigDecimal impuestoPorcentaje) {
+        this(codigo, nombre, tipoCodigo, politicaCodigo, plan, vigenciaInicio,
+                vigenciaFin, estanciaMinima, estanciaMaxima, cierreLlegadaDias,
+                montoPorNoche, impuestoPorcentaje, 0);
+    }
 }

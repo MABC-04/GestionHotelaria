@@ -10,9 +10,11 @@
     <nav class="cabecera__nav" aria-label="Navegación principal">
       <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Tablero</a>
       <a routerLink="/disponibilidad" routerLinkActive="activo">Disponibilidad</a>
+      <a routerLink="/reservar" routerLinkActive="activo">Reservar</a>
       <a routerLink="/reservas" routerLinkActive="activo">Reservas</a>
       @if (auth.tienePermiso('ESTANCIA_LEER')) {
         <a routerLink="/estancias" routerLinkActive="activo">Estancias</a>
+        <a routerLink="/pre-registros" routerLinkActive="activo">Pre-registros</a>
       }
       @if (auth.tienePermiso('HABITACION_ESTADO_CAMBIAR')) {
         <a routerLink="/limpieza" routerLinkActive="activo">Limpieza</a>

@@ -4,7 +4,10 @@ PMS de reservas hoteleras con enfoque MDD: metamodelo Ecore + catálogo OCL como
 especificación, esquema PostgreSQL que impide la sobreventa y backend Spring
 Boot. Estado validado: fases 0/A/B, C-00–C-22 (incluido el Bloque 6) y Sprint 4
 aceptado; hay API/UI operativa de reservas, estancias, folios, cobros simulados,
-housekeeping, perfil, usuarios/roles, bitácora y reportes.
+housekeeping, perfil, usuarios/roles, bitácora y reportes. S5.1–S5.3 y las
+correcciones S5.4.1/S5.4.2 están implementadas con gates focalizados; Sprint 5
+no está aceptado integralmente porque Stripe/webhook, SMTP/Mailpit y Playwright
+S5 siguen sin ejecución aprobada.
 **Fase C sigue abierta** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 
 Documento rector: `pms-reservas-plan-build.md` (§3 modelo, §4 invariantes, §6
@@ -61,7 +64,7 @@ Cada invariante existe **dos veces** y debe coincidir:
 1. `pms-model/src/main/resources/model/reservas.ocl` — especificación normativa.
 2. `.../validacion/CatalogoInvariantes.java` — implementación ejecutable.
 
-`CatalogoOclTest` (56 y 56) y `GeneradorTrazabilidad` fallan el build si
+`CatalogoOclTest` (67 y 67) y `GeneradorTrazabilidad` fallan el build si
 divergen. Además:
 
 - `pms-docs/trazabilidad.md` es **generado** en `process-classes`; nunca lo
@@ -69,7 +72,7 @@ divergen. Además:
   regenéralo con `.\mvnw.cmd -pl pms-generator -am process-classes` y commitea el
   `.md` (CI hace `git diff --exit-code`). El generador es determinista a
   propósito (sin timestamps).
-- Los conteos (24 clases, 12 enums, 5 tipos, 56 invariantes y 19 permisos) están **asertados**
+- Los conteos (30 clases, 17 enums, 5 tipos, 67 invariantes y 19 permisos) están **asertados**
   en `MetamodeloTest` y `CatalogoOclTest`: actualizarlos es una decisión
   consciente, no un ajuste de test.
 - El fixture versionado `src/test/resources/fixtures/reservas-fixture.xmi`
@@ -132,3 +135,10 @@ npm.cmd run e2e -- --project=chromium # requiere backend E2E en 18080
 - Perfil aislado: PostgreSQL `55432`, backend `18080`, frontend `14200`.
 - Configura `PMS_DB_URL`, `PMS_DB_USER`, `PMS_DB_PASSWORD`, `PMS_PORT` y
   `PMS_JWT_SECRETO` solo en la sesión; no guardes secretos.
+- Para S5 usa también, solo en la sesión,
+  `PMS_STRIPE_CLAVE_TEST`, `PMS_STRIPE_SECRETO_WEBHOOK`,
+  `PMS_STRIPE_URL_EXITO`, `PMS_STRIPE_URL_CANCELACION`, `PMS_SMTP_HOST`,
+  `PMS_SMTP_PORT`, `PMS_SMTP_REMITENTE`, `PMS_SMTP_USUARIO`,
+  `PMS_SMTP_CLAVE`, `PMS_SMTP_TLS`, `PMS_SMTP_INTERVALO_MS` y
+  `PMS_PRE_REGISTRO_URL`. La receta portable está en `README.md`; no implica
+  que Stripe CLI, Mailpit o Playwright S5 estén aprobados.

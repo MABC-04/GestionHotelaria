@@ -28,6 +28,23 @@
     }
   </section>
 
+  @if (r.estadoPago || r.estadoPreRegistro || r.estadoNotificaciones) {
+    <section class="panel">
+      <p class="etiqueta">Integración operativa</p>
+      <div class="rejilla">
+        @if (r.estadoPago) {
+          <app-tarjeta-dato etiqueta="Pago" [valor]="textoIntegracion(r.estadoPago)" pie="Última transacción" />
+        }
+        @if (r.estadoPreRegistro) {
+          <app-tarjeta-dato etiqueta="Pre-registro" [valor]="textoIntegracion(r.estadoPreRegistro)" pie="Datos enmascarados por permiso" />
+        }
+        @if (r.estadoNotificaciones) {
+          <app-tarjeta-dato etiqueta="Notificaciones" [valor]="textoIntegracion(r.estadoNotificaciones)" pie="Estado agregado del outbox" />
+        }
+      </div>
+    </section>
+  }
+
   <section class="panel">
     <p class="etiqueta">Habitaciones</p>
     <table class="tabla">
@@ -59,10 +76,33 @@
         {{ enviando() ? 'Procesando…' : 'Confirmar reserva' }}
       </button>
     }
+    @if (r.estado === 'CONFIRMADA' && auth.tienePermiso('RESERVA_MODIFICAR')) {
+      <button class="boton boton--suave" type="button" [disabled]="enviando()" (click)="registrarNoShow()">
+        {{ enviando() ? 'Procesando…' : 'Registrar no-show' }}
+      </button>
+    }
     @if (r.estado !== 'CANCELADA' && auth.tienePermiso('RESERVA_CANCELAR')) {
       <button class="boton boton--suave" type="button" [disabled]="enviando()" (click)="cancelar()">Cancelar reserva</button>
     }
   </div>
+
+  @if (resultadoNoShow(); as noShow) {
+    <app-aviso>
+      No-show {{ noShow.modalidad }} del {{ noShow.fechaOperativa }} · cargo según política
+      {{ noShow.cargoSegunPolitica.toFixed(2) }} · pendiente {{ noShow.cargoPendiente.toFixed(2) }}
+    </app-aviso>
+  }
+
+  @if (auth.tienePermiso('ESTANCIA_LEER')) {
+    <section class="panel">
+      <p class="etiqueta">Llegada anticipada</p>
+      <p class="ayuda">
+        El pre-registro se completa desde el enlace público del huésped. La bandeja operativa
+        muestra su estado y llegada estimada sin exponer credenciales.
+      </p>
+      <a class="boton boton--suave" routerLink="/pre-registros">Ver pre-registros</a>
+    </section>
+  }
 
   @if (r.estado === 'CONFIRMADA' && auth.tienePermiso('CHECKIN_REALIZAR')) {
     <section class="panel checkin">

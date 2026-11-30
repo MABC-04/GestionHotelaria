@@ -62,6 +62,20 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    @DisplayName("Inventario operativo exige JWT y el espacio público permanece anónimo")
+    void rutasOperativasProtegidasYPublicasAnonimas() throws Exception {
+        mvc.perform(get("/api/habitaciones")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/disponibilidad")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/tablero")).andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/publico/disponibilidad"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/publico/sesiones")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+    }
+
     @ParameterizedTest(name = "{0} requiere {1}")
     @MethodSource("rutasRestringidas")
     @DisplayName("Perfil, auditoría, reportes y administración distinguen 401, 403 y 200")
@@ -117,8 +131,13 @@ class SecurityConfigTest {
         }
 
         @GetMapping({ "/auth/sesion", "/reservas/{id}/perfil", "/bitacora", "/reportes/ocupacion",
-                "/roles", "/usuarios", "/permisos" })
+                "/roles", "/usuarios", "/permisos", "/habitaciones", "/disponibilidad",
+                "/tablero", "/publico/disponibilidad" })
         public void getProtegido() {
+        }
+
+        @PostMapping("/publico/sesiones")
+        public void sesionPublica() {
         }
     }
 }

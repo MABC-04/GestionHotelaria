@@ -27,7 +27,7 @@ import com.hotel.pms.modelo.validacion.Invariante;
  * matriz publicada nunca describe un estado que el código no tenga. Las
  * columnas de base de datos y de prueba se declaran aquí porque son decisiones
  * de implementación (no derivables del OCL) y se contrastan con las
-     * migraciones {@code V1}–{@code V9}.</p>
+     * migraciones {@code V1}–{@code V10}.</p>
  */
 public final class GeneradorTrazabilidad {
 
@@ -70,7 +70,21 @@ public final class GeneradorTrazabilidad {
             Map.entry("pagoPositivo", "`pago_monto_positivo_ck` (V5)"),
             Map.entry("pagoAuditado", "`ctr_pago_bitacora` (V5)"),
             Map.entry("operacionesIdUnicasPorTipo",
-                    "`cargo_folio_operacion_uk` + `pago_folio_operacion_uk` (V5)"));
+                    "`cargo_folio_operacion_uk` + `pago_folio_operacion_uk` (V5)"),
+            Map.entry("cierreDeSalida",
+                    "`tarifa.cierre_salida_dias` CHECK (V10) + servicios interno y público"),
+            Map.entry("noShowTrasHoraLimite", "`validar_y_aplicar_no_show` (V10)"),
+            Map.entry("noShowConCargo", "`validar_y_aplicar_no_show` + pagos netos (V10)"),
+            Map.entry("noShowOperacionIdempotente", "`registrar_no_show` + UNIQUE de operación (V10)"),
+            Map.entry("transaccionPagoCoherente", "CHECK/UNIQUE + `validar_transaccion_pago` (V10)"),
+            Map.entry("monedaPagoPropiedad", "`validar_transaccion_pago` (V10)"),
+            Map.entry("eventoPagoUnico", "`evento_proveedor_referencia_uk` (V10)"),
+            Map.entry("ultimoEventoPagoVigente", "`aplicar_evento_proveedor_pago` (V10)"),
+            Map.entry("reembolsoTransaccionCoherente", "`transaccion_reembolso_ck` (V10)"),
+            Map.entry("operacionPagoDurable", "CHECK/UNIQUE de `operacion_pago` (V10)"),
+            Map.entry("preRegistroSoloReservaConfirmada", "`validar_pre_registro` (V10)"),
+            Map.entry("credencialPublicaSegura", "CHECK/UNIQUE + `validar_credencial_publica` (V10)"),
+            Map.entry("outboxNotificacionDeduplicable", "UNIQUE de outbox SMTP (V10)"));
 
     /** Prueba que demuestra cada invariante (si existe). */
     private static final Map<String, String> PRUEBAS = Map.ofEntries(
@@ -150,7 +164,32 @@ public final class GeneradorTrazabilidad {
                     "`HuespedIT#consentimientoAntesDeTratar`; `PrivacidadHuespedTest`"),
             Map.entry("derechoDeSupresion",
                     "`HuespedIT#consentimientoAntesDeTratar`; `PrivacidadHuespedTest`"),
-            Map.entry("correoValido", "`HuespedIT#consentimientoAntesDeTratar`"));
+            Map.entry("correoValido", "`HuespedIT#consentimientoAntesDeTratar`"),
+            Map.entry("cierreDeSalida", "`S51ModeloTest`; `S52BackendIT`"),
+            Map.entry("noShowTrasHoraLimite",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("noShowConCargo",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("noShowOperacionIdempotente",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("transaccionPagoCoherente",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("monedaPagoPropiedad",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("eventoPagoUnico",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("ultimoEventoPagoVigente",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("reembolsoTransaccionCoherente",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("operacionPagoDurable",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("preRegistroSoloReservaConfirmada",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("credencialPublicaSegura",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"),
+            Map.entry("outboxNotificacionDeduplicable",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT`"));
 
     /** Evidencia transversal implementada; no sustituye la cobertura por invariante. */
     private static final List<EvidenciaFaseC> EVIDENCIA_FASE_C = List.of(
@@ -204,7 +243,17 @@ public final class GeneradorTrazabilidad {
                     "backend 6/6; PostgreSQL 10/10 (`skipped=0`); modelo 5/5; Angular 19/19"),
             new EvidenciaFaseC("S4.3 / M2", "HU-09; HU-26; HU-27; HU-30",
                     "aceptación integral de Sprint 4 y regresión del flujo operativo S3",
-                    "`sprint4.spec.ts` 4/4; `flujo-hotel.spec.ts` 1/1 (Chromium)"));
+                    "`sprint4.spec.ts` 4/4; `flujo-hotel.spec.ts` 1/1 (Chromium)"),
+            new EvidenciaFaseC("S5.1", "HU-02; HU-19; HU-23; HU-24; CU-19/RN-08",
+                    "modelo MDD de pagos, credenciales, pre-registro, outbox y no-show; "
+                            + "contratos `/api/publico`; Flyway V10",
+                    "`S51ModeloTest`; `PagosPublicosNoShowIT`; `ActualizacionV9V10IT`"),
+            new EvidenciaFaseC("S5.2", "HU-02; HU-19; HU-23; HU-24; CU-19/RN-08",
+                    "backend público con credenciales separadas de JWT; Stripe Checkout TEST "
+                            + "confirmado solo por webhook; pre-registro, outbox SMTP, recordatorios, "
+                            + "compensaciones durables, no-show y límites antiabuso",
+                    "backend focalizado 21/21; `S52BackendIT` 6/6; regresión PostgreSQL "
+                            + "47/47 sin omitidos"));
 
     private GeneradorTrazabilidad() {
     }
@@ -273,21 +322,24 @@ public final class GeneradorTrazabilidad {
                 .append("`process-classes`. No editar a mano.\n")
                 .append("> Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.\n\n");
 
-        sb.append("- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)\n");
+        sb.append("- **Versión:** 0.1.0-SNAPSHOT (S5.2; Fase C continúa abierta)\n");
         sb.append("- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; Sprint 4 aceptado "
                 + "(HU-09, HU-26, HU-27 y HU-30) y M2 aprobado; HU-07 cubierta solo para consulta "
-                + "(movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; "
+                + "(movimiento/drag-and-drop pendiente); S5.1 cerrado; S5.2 cerrado: backend público, "
+                + "pagos TEST, pre-registro, notificaciones y no-show validados con pruebas focalizadas "
+                + "y gate PostgreSQL 16.16 de 47/47 sin omitidos; "
+                + "C-23/C-24 pendientes manuales; "
                 + "Fase C continúa abierta\n");
-        sb.append("- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)\n");
+        sb.append("- **Metamodelo:** `reservas.ecore` (30 clases, 17 enumeraciones, 5 tipos de dato)\n");
         sb.append("- **Especificación:** `reservas.ocl` (")
                 .append(contextos.size()).append(" invariantes en ")
                 .append(new LinkedHashSet<>(contextos.values()).size()).append(" contextos)\n");
         sb.append("- **Implementación:** `CatalogoInvariantes` (")
                 .append(catalogo.size()).append(" validadores Java)\n");
-        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V9`"
+        sb.append("- **Persistencia:** migraciones Flyway `V1`–`V10`"
                 + " (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, "
                 + "`V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`, "
-                + "`V9__preferencias_huesped.sql`)\n\n");
+                + "`V9__preferencias_huesped.sql`, `V10__pagos_publicos_y_no_show.sql`)\n\n");
 
         sb.append("## Resumen de enforcement\n\n");
         sb.append("| Mecanismo | Invariantes | Cobertura |\n|---|---:|---:|\n");

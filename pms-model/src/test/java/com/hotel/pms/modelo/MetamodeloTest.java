@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 class MetamodeloTest {
 
     @Test
-    @DisplayName("El metamodelo declara 24 clases, 12 enumeraciones y 5 tipos de dato")
+    @DisplayName("El metamodelo declara 30 clases, 17 enumeraciones y 5 tipos de dato")
     void composicionDelMetamodelo() {
         EPackage paquete = ModeloReservas.vacio().paquete();
 
@@ -38,8 +38,8 @@ class MetamodeloTest {
                 .filter(c -> c instanceof EDataType && !(c instanceof EEnum))
                 .count();
 
-        assertEquals(24, clases, "clases");
-        assertEquals(12, enums, "enumeraciones");
+        assertEquals(30, clases, "clases");
+        assertEquals(17, enums, "enumeraciones");
         assertEquals(5, tipos, "tipos de dato");
         assertEquals("http://www.hotel.com/pms/reservas", paquete.getNsURI());
     }
@@ -107,6 +107,11 @@ class MetamodeloTest {
         assertEquals(4, m.enumeracion("TipoDocumento").getELiterals().size());
         assertEquals(3, m.enumeracion("EstadoGrupo").getELiterals().size());
         assertEquals(19, m.enumeracion("Permiso").getELiterals().size());
+        assertEquals(5, m.enumeracion("EstadoPago").getELiterals().size());
+        assertEquals(4, m.enumeracion("PropositoCredencial").getELiterals().size());
+        assertEquals(2, m.enumeracion("OrigenNoShow").getELiterals().size());
+        assertEquals(4, m.enumeracion("TipoOperacionPago").getELiterals().size());
+        assertEquals(4, m.enumeracion("EstadoOperacionPago").getELiterals().size());
         assertEquals("RESERVA_CONFIRMAR", m.literal("Permiso", "RESERVA_CONFIRMAR").getName());
         assertEquals("ESTANCIA_LEER", m.literal("Permiso", "ESTANCIA_LEER").getName());
         assertEquals("FOLIO_LEER", m.literal("Permiso", "FOLIO_LEER").getName());
@@ -154,6 +159,36 @@ class MetamodeloTest {
         assertNotNull(m.clase("RetencionInventario").getEStructuralFeature("reserva"));
         assertEquals(-1, m.clase("Reserva").getEStructuralFeature("retenciones").getUpperBound(),
                 "Una reserva puede consumir una retención por cada habitación concreta");
+    }
+
+    @Test
+    @DisplayName("S5.1 modela pago, eventos, pre-registro, credenciales y outbox")
+    void estructuraS51() {
+        ModeloReservas m = ModeloReservas.vacio();
+
+        for (String clase : List.of("TransaccionPago", "EventoPago", "PreRegistro",
+                "CredencialPublica", "Notificacion")) {
+            assertNotNull(m.clase(clase), clase);
+        }
+        assertEquals("Decimal", m.clase("TransaccionPago").getEStructuralFeature("importe").getEType().getName());
+        assertEquals("Decimal",
+                m.clase("TransaccionPago").getEStructuralFeature("importeReembolsado").getEType().getName());
+        assertEquals("EstadoPago", m.clase("TransaccionPago").getEStructuralFeature("estado").getEType().getName());
+        assertTrue(m.clase("TransaccionPago").getEStructuralFeature("transaccionOrigen") == null);
+        assertTrue(m.clase("TransaccionPago").getEStructuralFeature("compensaciones") == null);
+        assertNotNull(m.clase("OperacionPago").getEStructuralFeature("claveIdempotencia"));
+        assertEquals(1, m.clase("EventoPago").getEStructuralFeature("transaccion").getLowerBound());
+        assertEquals(1, m.clase("PreRegistro").getEStructuralFeature("reserva").getLowerBound());
+        assertEquals(1, m.clase("CredencialPublica").getEStructuralFeature("tokenHash").getLowerBound());
+        assertEquals(0, m.clase("CredencialPublica").getEStructuralFeature("reserva").getLowerBound());
+        assertEquals("RetencionInventario",
+                m.clase("CredencialPublica").getEStructuralFeature("retencion").getEType().getName());
+        assertEquals(1, m.clase("Notificacion").getEStructuralFeature("claveDedupe").getLowerBound());
+        assertNotNull(m.clase("Notificacion").getEStructuralFeature("plantilla"));
+        assertTrue(m.clase("Notificacion").getEStructuralFeature("destino") == null);
+        assertTrue(m.clase("Notificacion").getEStructuralFeature("contenido") == null);
+        assertNotNull(m.clase("Tarifa").getEStructuralFeature("cierreSalidaDias"));
+        assertNotNull(m.clase("Reserva").getEStructuralFeature("operacionNoShowId"));
     }
 
     private void comprobarGrupoEvidencia(ModeloReservas m, String bit, String actor, String fecha, String motivo) {

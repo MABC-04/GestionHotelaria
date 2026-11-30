@@ -35,7 +35,13 @@ public class DisponibilidadService {
              WHERE t.tipo_habitacion_id = :tipoId
                AND t.activa
                AND t.vigencia_inicio <= :desde
-               AND t.vigencia_fin >= :fin
+                AND t.vigencia_fin >= :fin
+                AND (:hasta - :desde) >= t.estancia_minima
+                AND (t.estancia_maxima = 0 OR (:hasta - :desde) <= t.estancia_maxima)
+                AND (:desde - (SELECT fecha_operativa FROM propiedad LIMIT 1))
+                    >= t.cierre_llegada_dias
+                AND (:hasta - (SELECT fecha_operativa FROM propiedad LIMIT 1))
+                    >= t.cierre_salida_dias
              ORDER BY t.codigo
              LIMIT 1
             """;
@@ -118,6 +124,7 @@ public class DisponibilidadService {
                 .param("tipoId", habitacion.tipoId())
                 .param("desde", desde)
                 .param("fin", fin)
+                .param("hasta", noches.get(noches.size() - 1).plusDays(1))
                 .query((rs, fila) -> new TarifaCotizacion(
                         rs.getObject("id", UUID.class),
                         rs.getString("codigo"),

@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,7 +61,7 @@ class ReservaControllerTest {
     void crearConRetencion() throws Exception {
         UUID retencion = UUID.fromString("20000000-0000-0000-0000-000000000001");
         when(servicio.crear(any(CrearReservaRequest.class), eq(PRINCIPAL))).thenReturn(ID);
-        when(servicio.obtener(ID)).thenReturn(detalle("PENDIENTE"));
+        when(servicio.obtener(ID, PRINCIPAL)).thenReturn(detalle("PENDIENTE"));
 
         mvc.perform(post("/api/reservas")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -140,11 +141,27 @@ class ReservaControllerTest {
                 .andExpect(jsonPath("$.codigo").value("CONFLICTO_ESTADO_RESERVA"));
     }
 
+    @Test
+    @DisplayName("GET detalle delega el actor para aplicar la minimización por permiso")
+    void obtenerConActor() throws Exception {
+        when(servicio.obtener(ID, PRINCIPAL)).thenReturn(detalle("CONFIRMADA"));
+
+        mvc.perform(get("/api/reservas/{id}", ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.estadoPago").value("PENDIENTE"))
+                .andExpect(jsonPath("$.estadoPreRegistro").value("COMPLETADO"))
+                .andExpect(jsonPath("$.estadoNotificaciones").value("ENVIADA"));
+
+        verify(servicio).obtener(ID, PRINCIPAL);
+    }
+
     private static ReservaDetalleDto detalle(String estado) {
         return new ReservaDetalleDto(ID, "ABC12345", LocalDate.of(2026, 6, 10),
                 LocalDate.of(2026, 6, 12), estado, "Ana Torres", 2, 0,
                 BigDecimal.ZERO, new BigDecimal("232.00"), "TARJETA", null,
-                "MODERADA", BigDecimal.ZERO, null, List.of());
+                "MODERADA", BigDecimal.ZERO, null, List.of(),
+                "PENDIENTE", "COMPLETADO", "ENVIADA");
     }
 
     private static final class PrincipalReservaResolver implements HandlerMethodArgumentResolver {

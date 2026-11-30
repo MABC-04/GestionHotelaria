@@ -16,6 +16,7 @@ export interface Tarifa {
   estanciaMinima: number;
   estanciaMaxima: number;
   cierreLlegadaDias: number;
+  cierreSalidaDias: number;
   vigenciaInicio: string;
   vigenciaFin: string;
   activa: boolean;
@@ -34,6 +35,7 @@ export interface GuardarTarifa {
   estanciaMinima: number;
   estanciaMaxima: number;
   cierreLlegadaDias: number;
+  cierreSalidaDias: number;
   montoPorNoche: number;
   impuestoPorcentaje: number;
 }

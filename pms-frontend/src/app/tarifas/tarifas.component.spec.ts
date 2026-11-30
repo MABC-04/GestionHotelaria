@@ -59,6 +59,7 @@ describe('TarifasComponent D0.2', () => {
       estanciaMinima: 1,
       estanciaMaxima: 0,
       cierreLlegadaDias: 0,
+      cierreSalidaDias: 0,
       montoPorNoche: 125.5,
       impuestoPorcentaje: 16,
     });
@@ -68,6 +69,7 @@ describe('TarifasComponent D0.2', () => {
 
     const peticion = http.expectOne('/api/tarifas');
     expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body.cierreSalidaDias).toBe(0);
     http.expectNone((solicitud) => solicitud.url === '/api/tarifas' && solicitud !== peticion.request);
     peticion.flush({
       codigo: 'CONFLICTO_TARIFA_SOLAPADA',
@@ -126,6 +128,7 @@ describe('TarifasComponent D0.2', () => {
       estanciaMinima: 1,
       estanciaMaxima: 0,
       cierreLlegadaDias: 0,
+      cierreSalidaDias: 0,
       montoPorNoche: 125.5,
       impuestoPorcentaje: 16,
       horasLimite: 48,

@@ -49,6 +49,13 @@ context Reserva
 def: totalEsperado() : Decimal =
   (self.totalLineas() - self.totalLineas() * self.descuentoPorcentaje / 100)->round(2)
 
+context Reserva
+def: pagosNetosAprobados() : Decimal =
+  self.transaccionesPago
+    ->select(t | t.estado = EstadoPago::APROBADO or
+                 t.estado = EstadoPago::REEMBOLSADO)
+    ->collect(t | t.importe - t.importeReembolsado)->sum()
+
 context Habitacion
 def: bloqueadaEn(fecha : EDate) : Boolean =
   self.fueraDeServicio or
@@ -134,6 +141,9 @@ context ReservaHabitacion inv estanciaMaximaCumplida:
 context ReservaHabitacion inv cierreDeLlegada:
   self.fechaEntrada <= self.tarifa.vigenciaFin.minusDays(self.tarifa.cierreLlegadaDias)
 
+context ReservaHabitacion inv cierreDeSalida:
+  self.fechaSalida <= self.tarifa.vigenciaFin.plusDays(1).minusDays(self.tarifa.cierreSalidaDias)
+
 -- ===========================================================================
 -- RN-05 — Políticas de cancelación configurables
 -- ===========================================================================
@@ -167,7 +177,8 @@ context Reserva inv sinGarantiaTieneHoraLimite:
 
 context Reserva inv expiradaSoloSinGarantia:
   self.estado = EstadoReserva::EXPIRADA implies
-    self.garantia->notEmpty() and self.garantia.tipo = TipoGarantia::SIN_GARANTIA
+    ((self.garantia->notEmpty() and self.garantia.tipo = TipoGarantia::SIN_GARANTIA) or
+     self.retenciones->exists(r | r.estado = EstadoRetencion::EXPIRADA))
 
 context Reserva inv confirmadaRequiereGarantia:
   self.estado = EstadoReserva::CONFIRMADA implies
@@ -196,12 +207,22 @@ context Estancia inv habitacionNoBloqueada:
 context Reserva inv noShowTrasHoraLimite:
   self.estado = EstadoReserva::NO_SHOW implies
     self.fechaNoShow->notEmpty() and
-    self.fechaNoShow.toLocalDate() = self.fechaEntrada and
-    self.fechaNoShow.toLocalTime() >= self.horaLimiteLlegada
+    (self.fechaNoShow.toLocalDate() > self.fechaEntrada or
+     (self.fechaNoShow.toLocalDate() = self.fechaEntrada and
+      self.fechaNoShow.toLocalTime() >= self.horaLimiteLlegada))
 
 context Reserva inv noShowConCargo:
   self.estado = EstadoReserva::NO_SHOW implies
-    self.cargoNoShow = self.politicaCancelacion.cargoNoShow(self.total)
+    self.cargoNoShow =
+      (self.politicaCancelacion.cargoNoShow(self.total) -
+       self.pagosNetosAprobados())->max(0)
+
+context Reserva inv noShowOperacionIdempotente:
+  self.estado = EstadoReserva::NO_SHOW implies
+    self.operacionNoShowId->notEmpty() and self.origenNoShow->notEmpty() and
+    Reserva.allInstances()->forAll(r |
+      r <> self and r.estado = EstadoReserva::NO_SHOW implies
+        r.operacionNoShowId <> self.operacionNoShowId)
 
 -- ===========================================================================
 -- RN-09 — Descuentos mayores al 10 % requieren gerencia
@@ -404,5 +425,98 @@ context Pago inv pagoAuditado:
 context Folio inv operacionesIdUnicasPorTipo:
   self.cargos->isUnique(c | c.operacionId) and
   self.pagos->isUnique(p | p.operacionId)
+
+-- ===========================================================================
+-- S5.1 — Pago público, pre-registro y notificaciones
+-- ===========================================================================
+
+-- HU-02 — La transacción conserva identidad idempotente y cronología coherente.
+context TransaccionPago inv transaccionPagoCoherente:
+  self.importe > 0 and self.proveedor.size() > 0 and
+  self.operacionIdempotente.size() > 0 and
+  self.identidadIdempotente.size() > 0 and
+  self.payloadHash.matches('[0-9a-f]{64}') and
+  self.actualizadaEn >= self.creadaEn and
+  (self.estado = EstadoPago::PENDIENTE or self.referenciaCheckout->notEmpty()) and
+  TransaccionPago.allInstances()->forAll(t |
+    t <> self implies (
+      t.identidadIdempotente <> self.identidadIdempotente or
+      t.operacionIdempotente <> self.operacionIdempotente))
+
+-- HU-02 — La moneda contractual es siempre la moneda de la propiedad.
+context TransaccionPago inv monedaPagoPropiedad:
+  self.moneda = self.reserva.propiedad.moneda
+
+-- HU-02 — Un evento del proveedor se procesa una sola vez, incluso si se
+-- entrega duplicado para otra transacción.
+context EventoPago inv eventoPagoUnico:
+  EventoPago.allInstances()->forAll(e |
+    e <> self implies e.eventoProveedorId <> self.eventoProveedorId) and
+  self.recibidoEn >= self.ocurridoEn
+
+-- HU-02 — Los eventos fuera de orden se conservan, pero solo el más reciente
+-- aplicado gobierna el estado visible de la transacción.
+context TransaccionPago inv ultimoEventoPagoVigente:
+  self.eventos->notEmpty() implies
+    self.eventos->select(e | e.aplicado)->size() = 1 and
+    self.eventos->select(e | e.aplicado)->forAll(aplicado |
+      aplicado.estadoComunicado = self.estado and
+      self.eventos->forAll(e | e.ocurridoEn <= aplicado.ocurridoEn))
+
+-- HU-02/HU-05 — El reembolso es la transición APROBADO → REEMBOLSADO de la
+-- misma transacción; V10 solo admite reembolso total.
+context TransaccionPago inv reembolsoTransaccionCoherente:
+  (self.estado = EstadoPago::REEMBOLSADO and
+   self.importeReembolsado = self.importe) or
+  (self.estado <> EstadoPago::REEMBOLSADO and
+   self.importeReembolsado = 0)
+
+-- HU-02 — La operación durable conserva identidad, carga, reintentos y fechas.
+-- CREAR_CHECKOUT y RECONCILIAR pueden existir antes de conocer una transacción;
+-- EXPIRAR_CHECKOUT y REEMBOLSAR siempre actúan sobre una existente.
+context OperacionPago inv operacionPagoDurable:
+  self.claveIdempotencia.size() > 0 and
+  self.payloadHash.matches('[0-9a-f]{64}') and
+  self.intentos >= 0 and self.proximoIntentoEn >= self.creadaEn and
+  ((self.tipo = TipoOperacionPago::EXPIRAR_CHECKOUT or
+    self.tipo = TipoOperacionPago::REEMBOLSAR) implies
+      self.transaccion->notEmpty()) and
+  (self.estado = EstadoOperacionPago::EN_PROCESO implies
+     self.iniciadaEn->notEmpty()) and
+  ((self.estado = EstadoOperacionPago::COMPLETADA and
+    self.completadaEn->notEmpty()) or
+   (self.estado <> EstadoOperacionPago::COMPLETADA and
+    self.completadaEn->isEmpty())) and
+  OperacionPago.allInstances()->forAll(o |
+    o <> self implies o.propiedad <> self.propiedad or
+      o.tipo <> self.tipo or o.claveIdempotencia <> self.claveIdempotencia)
+
+-- HU-23 — Se registra el estado observado al completar para que la transición
+-- posterior de la reserva no invalide el hecho histórico.
+context PreRegistro inv preRegistroSoloReservaConfirmada:
+  self.estadoReservaAlCompletar = EstadoReserva::CONFIRMADA and
+  self.aceptaTratamientoDatos = true
+
+-- HU-02/HU-23 — Nunca se persiste el token público; la credencial queda
+-- limitada por propósito, alcance, expiración y revocación.
+context CredencialPublica inv credencialPublicaSegura:
+  self.alcance.size() > 0 and self.tokenHash.size() > 0 and
+  self.expiraEn > self.creadaEn and
+  (self.revocadaEn->isEmpty() or self.revocadaEn >= self.creadaEn) and
+  (self.proposito = PropositoCredencial::SESION_RESERVA implies
+    self.retencion->notEmpty()) and
+  (self.proposito <> PropositoCredencial::SESION_RESERVA implies
+    self.reserva->notEmpty()) and
+  (self.reserva->notEmpty() and self.retencion->notEmpty() implies
+    self.retencion.reserva->isEmpty() or self.retencion.reserva = self.reserva)
+
+-- HU-24 — La propia notificación es el registro outbox; claveDedupe impide
+-- duplicados y las fechas/intentos describen su procesamiento reintentable.
+context Notificacion inv outboxNotificacionDeduplicable:
+  Notificacion.allInstances()->forAll(n |
+    n <> self implies n.claveDedupe <> self.claveDedupe) and
+  self.claveDedupe.size() > 0 and self.intentos >= 0 and
+  self.disponibleEn >= self.creadaEn and
+  (self.enviadaEn->isEmpty() or self.enviadaEn >= self.creadaEn)
 
 endpackage

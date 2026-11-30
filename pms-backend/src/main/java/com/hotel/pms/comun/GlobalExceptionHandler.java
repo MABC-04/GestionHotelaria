@@ -32,6 +32,13 @@ public class GlobalExceptionHandler {
                 .body(new ErrorApi("NO_AUTENTICADO", "Credenciales no válidas.", Map.of()));
     }
 
+    @ExceptionHandler(CredencialPublicaException.class)
+    ResponseEntity<ErrorApi> credencialPublica(CredencialPublicaException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorApi("CREDENCIAL_PUBLICA_INVALIDA",
+                        "La credencial pública no es válida.", Map.of()));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorApi> conflicto(DataIntegrityViolationException ex) {
         String estado = estadoSql(ex);
@@ -125,6 +132,14 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorApi> conflictoOperacion(ConflictoOperacionException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorApi("CONFLICTO_OPERACION", ex.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(ResultadoIdempotenteNoRevelableException.class)
+    ResponseEntity<ErrorApi> resultadoIdempotenteNoRevelable(
+            ResultadoIdempotenteNoRevelableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorApi("RESULTADO_IDEMPOTENTE_NO_REVELABLE",
+                        ex.getMessage(), Map.of("recuperable", "conserve las credenciales de la respuesta original")));
     }
 
     @ExceptionHandler(ReglaNegocioException.class)

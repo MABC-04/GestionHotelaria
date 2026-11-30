@@ -75,6 +75,10 @@
           <input type="number" formControlName="cierreLlegadaDias" min="0" max="3650" step="1" required />
         </label>
         <label class="campo">
+          <span>Cierre de salida (días)</span>
+          <input type="number" formControlName="cierreSalidaDias" min="0" max="3650" step="1" required />
+        </label>
+        <label class="campo">
           <span>Monto por noche</span>
           <input type="number" formControlName="montoPorNoche" min="0.01" step="0.01" required />
           @if (mostrarError('montoPorNoche')) { <small class="error-campo">El monto debe ser mayor que cero.</small> }
@@ -124,6 +128,7 @@
           <div><dt>Vigencia</dt><dd>{{ tarifa.vigenciaInicio }} → {{ tarifa.vigenciaFin }}</dd></div>
           <div><dt>Monto por noche</dt><dd>{{ tarifa.montoPorNoche }} + {{ tarifa.impuestoPorcentaje }}% impuesto</dd></div>
           <div><dt>Estancia</dt><dd>Mín. {{ tarifa.estanciaMinima }} · Máx. {{ tarifa.estanciaMaxima || 'sin límite' }}</dd></div>
+          <div><dt>Cierre de venta</dt><dd>Llegada {{ tarifa.cierreLlegadaDias }} d · Salida {{ tarifa.cierreSalidaDias }} d</dd></div>
         </dl>
         @if (puedeModificar()) {
           <div class="acciones">

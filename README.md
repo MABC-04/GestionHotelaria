@@ -6,7 +6,8 @@ catálogo de invariantes OCL y un esquema PostgreSQL que impide vender dos veces
 la misma habitación.
 
 Este repositorio partió de la **entrega 1 (Sprints 0-2)** y ha avanzado hasta
-el **Sprint 4 aceptado** y el **Bloque 6 de Fase C (C-00–C-22)** del plan
+el **Sprint 4 aceptado**, S5.1–S5.3 y las correcciones S5.4.1/S5.4.2, además del
+**Bloque 6 de Fase C (C-00–C-22)** del plan
 [`pms-reservas-plan-build.md`](pms-reservas-plan-build.md), derivado del
 [`analisis_sistema_reservas_hotel.md`](analisis_sistema_reservas_hotel.md).
 
@@ -20,7 +21,7 @@ el **Sprint 4 aceptado** y el **Bloque 6 de Fase C (C-00–C-22)** del plan
 |---|:---:|
 | Regresión histórica de Fase C | ✅ modelo 21/21, backend 17/17, IT 50/50 (`skipped=0`) |
 | El fixture produce exactamente 2 violaciones | ✅ `FixtureValidacionTest` |
-| Esquema vigente | ✅ Flyway V1–V9 |
+| Esquema vigente | ✅ Flyway V1–V11 (gate focalizado S5.4.2) |
 | `rh_sin_solape` rechaza un insert solapado | ✅ `SinSolapamientoIT` |
 | Endpoint `/health` funcionando | ✅ `SaludControllerTest` |
 | Matriz de trazabilidad generada automáticamente | ✅ `pms-generator` |
@@ -29,8 +30,11 @@ Además: 100 hilos → 1 confirmación y 99 `SQLState 23P01`; ciclo operativo de
 confirmación, RN-05/RN-06, check-in, estancia, folio, cargos/pagos simulados,
 check-out con comprobante interno no fiscal y housekeeping; frontend Angular y
 aceptación Playwright en Chromium. Sprint 4 acepta HU-09, HU-26, HU-27 y HU-30:
-perfil e historial real, usuarios/roles, bitácora y métricas. La matriz conserva
-56 invariantes y el catálogo 19 permisos. C-00–C-22 y el Bloque 6 están
+perfil e historial real, usuarios/roles, bitácora y métricas. Sprint 5 incorpora
+reserva pública, pago Stripe TEST, pre-registro, notificaciones y no-show, pero
+su aceptación integral sigue abierta: Stripe/webhook, SMTP/Mailpit y Playwright
+S5 no fueron ejecutados. La matriz conserva 67 invariantes y el catálogo 19
+permisos. C-00–C-22 y el Bloque 6 están
 cerrados; **Fase C no está completa** antes de C-23/C-24 y el gate definitivo
 del Bloque 7.
 
@@ -39,7 +43,10 @@ la consolidación documental más reciente está en
 [`docs/verificacion-fase-c-bloque6.md`](docs/verificacion-fase-c-bloque6.md);
 la aceptación y el contrato de Sprint 4 están en
 [`docs/aceptacion-sprint4.md`](docs/aceptacion-sprint4.md) y
-[`docs/api-sprint4.md`](docs/api-sprint4.md).
+[`docs/api-sprint4.md`](docs/api-sprint4.md). Los contratos y el estado de
+aceptación de Sprint 5 están en
+[`docs/contratos-sprint5-s51.md`](docs/contratos-sprint5-s51.md) y
+[`docs/aceptacion-sprint5.md`](docs/aceptacion-sprint5.md).
 
 ## Stack
 
@@ -100,7 +107,7 @@ versionar ni reutilizar contraseñas de ejemplo.
 # compilar modelo, generar trazabilidad, pruebas y verificación
 .\mvnw.cmd verify
 
-# arrancar la API (aplica V1–V9 automáticamente con Flyway)
+# arrancar la API (aplica V1–V11 automáticamente con Flyway)
 .\mvnw.cmd -pl pms-backend spring-boot:run
 
 # o con el jar ejecutable que produce el build
@@ -116,6 +123,15 @@ Configuración por variables de entorno:
 | `PMS_DB_PASSWORD` | secreto de base; definir en la sesión |
 | `PMS_PORT` | puerto HTTP; default `8080` |
 | `PMS_JWT_SECRETO` | secreto de firma; definir en la sesión |
+| `PMS_STRIPE_CLAVE_TEST` | clave secreta Stripe TEST, solo en la sesión |
+| `PMS_STRIPE_SECRETO_WEBHOOK` | secreto TEST entregado por `stripe listen`, solo en la sesión |
+| `PMS_STRIPE_URL_EXITO` / `PMS_STRIPE_URL_CANCELACION` | retornos absolutos de Checkout hacia `/reservar#exito` y `/reservar#cancelado` |
+| `PMS_SMTP_HOST` / `PMS_SMTP_PORT` | relay SMTP; con Mailpit local: `127.0.0.1` / `1025` |
+| `PMS_SMTP_REMITENTE` | remitente de pruebas |
+| `PMS_SMTP_USUARIO` / `PMS_SMTP_CLAVE` | autenticación opcional; vacías para Mailpit local |
+| `PMS_SMTP_TLS` | `false` para Mailpit local; relays remotos exigen TLS |
+| `PMS_SMTP_INTERVALO_MS` | intervalo de outbox; default `60000` |
+| `PMS_PRE_REGISTRO_URL` | URL pública absoluta de `/pre-registro` |
 
 Ejemplo portable para el perfil local validado, sin incluir secretos:
 
@@ -130,6 +146,41 @@ $env:PMS_JWT_SECRETO = '<secreto-de-al-menos-32-caracteres>'
 
 El cierre local observó JDK 23 compilando a `--release 21`; CI usa Temurin 21.
 Backend y frontend usan normalmente `8080` y `4200`.
+
+### Stripe TEST, Stripe CLI y Mailpit (pendiente de aceptación)
+
+Instala Stripe CLI y Mailpit desde sus distribuciones oficiales, añádelos al
+`PATH` y comprueba `stripe version` y `mailpit --version`. No guardes claves en
+archivos, argumentos, logs ni documentación. En terminales separadas:
+
+```powershell
+# Buzón local; UI en http://127.0.0.1:8025
+mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025
+
+# Tras autenticar Stripe CLI con una cuenta TEST:
+stripe listen --forward-to http://127.0.0.1:8080/api/publico/pagos/webhooks/stripe
+
+# Antes de arrancar el backend, en esa misma sesión:
+$env:PMS_STRIPE_CLAVE_TEST = '<clave-TEST-en-la-sesion>'
+$env:PMS_STRIPE_SECRETO_WEBHOOK = '<secreto-que-muestra-stripe-listen>'
+$env:PMS_STRIPE_URL_EXITO = 'http://127.0.0.1:4200/reservar#exito'
+$env:PMS_STRIPE_URL_CANCELACION = 'http://127.0.0.1:4200/reservar#cancelado'
+$env:PMS_SMTP_HOST = '127.0.0.1'
+$env:PMS_SMTP_PORT = '1025'
+$env:PMS_SMTP_REMITENTE = 'no-responder@example.invalid'
+$env:PMS_SMTP_USUARIO = ''
+$env:PMS_SMTP_CLAVE = ''
+$env:PMS_SMTP_TLS = 'false'
+$env:PMS_SMTP_INTERVALO_MS = '1000'
+$env:PMS_PRE_REGISTRO_URL = 'http://127.0.0.1:4200/pre-registro'
+.\mvnw.cmd -pl pms-backend spring-boot:run
+```
+
+Para reanudar, vuelve a abrir Mailpit y `stripe listen`, copia su nuevo secreto
+webhook a la variable de la sesión nueva y reinicia el backend. Las variables de
+proceso no sobreviven al cierre de terminal. Esta receta no constituye
+evidencia: en S5.4.2 Stripe CLI y Mailpit no estaban disponibles y las
+integraciones externas y Playwright S5 quedaron sin ejecutar.
 
 Endpoints:
 
@@ -170,12 +221,17 @@ petición recarga usuario y permisos desde PostgreSQL, por lo que una revocació
 se aplica a una sesión ya emitida. Véase el contrato completo en
 [`docs/api-sprint4.md`](docs/api-sprint4.md).
 
+Sprint 5 añade los recursos públicos bajo `/api/publico` (disponibilidad,
+sesiones, retención, reserva/estado, Checkout/webhook y pre-registro), la bandeja
+`GET /api/pre-registros` y `POST /api/reservas/{id}/no-show`. Véase
+`docs/contratos-sprint5-s51.md`.
+
 ### Pruebas
 
 | Test | Qué demuestra |
 |---|---|
-| `MetamodeloTest` | 24 clases, 12 enums, 5 tipos, referencias y opuestos resueltos |
-| `CatalogoOclTest` | 56 invariantes sin deriva entre OCL y Java |
+| `MetamodeloTest` | 30 clases, 17 enums, 5 tipos, referencias y opuestos resueltos |
+| `CatalogoOclTest` | 67 invariantes sin deriva entre OCL y Java |
 | `FaseCModeloTest` | ocho invariantes nuevas y refuerzos RN-02/RN-07 |
 | `FixtureValidacionTest` | exactamente 2 violaciones (memoria y `.xmi`) |
 | `SaludControllerTest` | `/health` responde sin base de datos |
@@ -227,12 +283,12 @@ en vez de 403, es una diferencia semántica menor no bloqueante.
 
 ## Modelo y OCL
 
-- `pms-model/src/main/resources/model/reservas.ecore`: 24 clases, 12
+- `pms-model/src/main/resources/model/reservas.ecore`: 30 clases, 17
   enumeraciones, 5 tipos de dato (`UUID`, `Decimal`, `EDate`, `EDateTime`,
   `Hora`) y 19 permisos.
-- `pms-model/src/main/resources/model/reservas.ocl`: 56 invariantes en Complete
+- `pms-model/src/main/resources/model/reservas.ocl`: 67 invariantes en Complete
   OCL, agrupadas por regla de negocio (RN-01 a RN-15) y por el núcleo del §4.2.
-- `pms-model/.../CatalogoInvariantes.java`: ejecución de esas 56 reglas.
+- `pms-model/.../CatalogoInvariantes.java`: ejecución de esas 67 reglas.
 
 El motor OCL clásico de Maven Central **no soporta comparaciones sobre
 `EDate`**. La especificación se mantiene en OCL y la ejecución en Java, con un
@@ -249,8 +305,8 @@ Se regenera sola en cada build. Manualmente:
 
 Resultado: [`pms-docs/trazabilidad.md`](pms-docs/trazabilidad.md).
 
-La matriz conserva 56 invariantes y referencia la aceptación de HU-09, HU-26,
-HU-27 y HU-30. Su fuente es `GeneradorTrazabilidad.java`; el Markdown generado
+La matriz conserva 67 invariantes y distingue la evidencia parcial de Sprint 5.
+Su fuente es `GeneradorTrazabilidad.java`; el Markdown generado
 no debe corregirse a mano.
 
 ## Decisiones de arquitectura
@@ -262,7 +318,8 @@ no debe corregirse a mano.
 
 ## Alcance y siguientes pasos
 
-**Incluido:** S0–S4, fases 0/A/B y C-00–C-22. Están operativos confirmación,
+**Incluido:** S0–S4, S5.1–S5.3 y correcciones S5.4.1/S5.4.2, fases 0/A/B y
+C-00–C-22. Están operativos confirmación,
 RN-05/RN-06, estancia, folio, cobros simulados, check-out, comprobante interno,
 housekeeping, perfil de huésped, usuarios/roles, bitácora y reportes. S4.1
 registró backend 25/25, Angular 25/25 y 11 escenarios PostgreSQL distintos sin
@@ -271,13 +328,12 @@ Angular 19/19 y build de 377.28 kB. S4.3 registró Playwright Chromium 4/4 y la
 regresión separada `flujo-hotel` 1/1. M2 queda aprobado por el flujo operativo
 de S3 + S4.
 
-**Pendiente:** Bloque 7 (C-23/C-24) y su gate definitivo; HU-07 drag-and-drop;
+**Pendiente:** aceptación integral de Sprint 5 (Stripe TEST/webhook, SMTP/Mailpit
+y Playwright S5), Bloque 7 (C-23/C-24) y su gate definitivo; HU-07 drag-and-drop;
 HU-18 precios diferenciados por fecha; HU-10/HU-22/HU-25; facturación fiscal;
-historial de fuera de servicio; integraciones externas (OTA/pasarela), bloqueos
-y grupos/cupos. Los pagos
-actuales son simulados y el comprobante no tiene validez fiscal. Sprint 5 puede
-comenzar al haber cerrado S4/M2, previa autorización separada, pero **no está
-iniciado ni se planifica aquí**.
+historial de fuera de servicio; OTA, bloqueos y grupos/cupos. Los cobros de folio
+siguen simulados, Stripe está limitado a TEST y el comprobante no tiene validez
+fiscal. Este cierre documental no acepta integralmente Sprint 5.
 
 El detalle de sprints, riesgos y criterios de M2-M4 está en el
 [plan de build](pms-reservas-plan-build.md).

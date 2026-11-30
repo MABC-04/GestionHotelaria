@@ -1,0 +1,187 @@
+<div class="publico">
+  <app-encabezado-pagina
+    etiqueta="Reserva en línea"
+    titulo="Tu estancia en Hotel Andino"
+    subtitulo="Disponibilidad y precios calculados por el servidor."
+  >
+    @if (paso() !== 'busqueda') {
+      <button class="boton boton--suave" type="button" (click)="nuevaBusqueda()">Nueva búsqueda</button>
+    }
+  </app-encabezado-pagina>
+
+  @if (error(); as mensaje) {
+    <app-aviso tipo="error"><span aria-live="assertive">{{ mensaje }}</span></app-aviso>
+  }
+  @if (exito(); as mensaje) {
+    <app-aviso><span aria-live="polite">{{ mensaje }}</span></app-aviso>
+  }
+
+  @if (paso() === 'busqueda') {
+    <section class="panel">
+      <form class="buscador" [formGroup]="busqueda" (ngSubmit)="buscar()" novalidate>
+        <label class="campo">
+          <span>Entrada</span>
+          <input type="date" formControlName="fechaEntrada" (change)="cambiarFechas()" required />
+        </label>
+        <label class="campo">
+          <span>Salida</span>
+          <input type="date" formControlName="fechaSalida" (change)="cambiarFechas()" required />
+        </label>
+        <label class="campo">
+          <span>Adultos</span>
+          <input type="number" min="1" max="20" formControlName="adultos" required />
+        </label>
+        <label class="campo">
+          <span>Niños</span>
+          <input type="number" min="0" max="20" formControlName="ninos" required />
+        </label>
+        <button class="boton" type="submit" [disabled]="cargando()">
+          {{ cargando() ? 'Consultando…' : 'Buscar disponibilidad' }}
+        </button>
+      </form>
+      <p class="nota">Los importes, impuestos y restricciones se recalculan al reservar; la confirmación depende del pago verificado.</p>
+    </section>
+
+    @if (cargando()) {
+      <app-estado-vacio mensaje="Consultando habitaciones y tarifas…" />
+    }
+
+    @if (disponibilidad(); as disponible) {
+      <section class="resultado">
+        <div class="resultado__cabecera">
+          <p class="etiqueta">{{ disponible.noches }} noches · {{ disponible.fechaEntrada }} → {{ disponible.fechaSalida }}</p>
+          <span class="pildora">{{ disponible.opciones.length }} opciones</span>
+        </div>
+
+        @if (disponible.opciones.length === 0) {
+          <app-estado-vacio mensaje="No hay disponibilidad para esas fechas y ocupantes." />
+          @if (alternativas().length > 0) {
+            <div class="alternativas">
+              <h2>Fechas alternativas</h2>
+              <p class="nota">Consultadas contra el inventario real del servidor.</p>
+              @for (alternativa of alternativas(); track alternativa.entrada) {
+                <article class="alternativa">
+                  <p><strong>{{ alternativa.entrada }} → {{ alternativa.salida }}</strong></p>
+                  @for (opcion of alternativa.opciones; track opcion.tipoCodigo + opcion.tarifaCodigo) {
+                    <div class="alternativa__fila">
+                      <span>{{ opcion.tipoNombre }} · {{ importe(opcion.total, opcion.moneda) }}</span>
+                      <button class="boton boton--suave" type="button"
+                        [disabled]="creandoSesion()" (click)="usarAlternativa(alternativa, opcion)">
+                        Elegir
+                      </button>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          }
+        } @else {
+          <div class="opciones">
+            @for (opcion of disponible.opciones; track opcion.tipoCodigo + opcion.tarifaCodigo) {
+              <article class="opcion">
+                <div>
+                  <p class="etiqueta">{{ opcion.tarifaCodigo }} · {{ opcion.politicaCodigo }}</p>
+                  <h2>{{ opcion.tipoNombre }}</h2>
+                  <p class="nota">{{ opcion.disponibles }} habitaciones disponibles · {{ importe(opcion.total, opcion.moneda) }} total</p>
+                </div>
+                <dl>
+                  <div><dt>Subtotal</dt><dd>{{ importe(opcion.subtotal, opcion.moneda) }}</dd></div>
+                  <div><dt>Impuestos</dt><dd>{{ importe(opcion.impuestos, opcion.moneda) }}</dd></div>
+                  <div><dt>Estancia</dt><dd>Mín. {{ opcion.estanciaMinima }} · Máx. {{ opcion.estanciaMaxima || 'sin límite' }}</dd></div>
+                  <div><dt>Cierre</dt><dd>Llegada {{ opcion.cierreLlegadaDias }} d · Salida {{ opcion.cierreSalidaDias }} d</dd></div>
+                </dl>
+                <button class="boton" type="button" [disabled]="creandoSesion()"
+                  (click)="elegir(opcion)">
+                  {{ creandoSesion() ? 'Reteniendo…' : 'Reservar esta opción' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+
+  @if (paso() === 'datos') {
+    <section class="panel">
+      <div class="retencion" aria-live="polite">
+        <span>Habitación retenida durante <strong>{{ cuentaRegresiva() }}</strong></span>
+        <span class="pildora">{{ retencion()?.estado ?? '—' }}</span>
+      </div>
+      <p class="nota">La cuenta regresiva se sincroniza con el servidor. Al vencer, la retención se libera automáticamente.</p>
+
+      @if (opcionElegida(); as opcion) {
+        <div class="resumen">
+          <div><span>Tipo</span><strong>{{ opcion.tipoNombre }}</strong></div>
+          <div><span>Fechas</span><strong>{{ retencion()?.fechaEntrada }} → {{ retencion()?.fechaSalida }}</strong></div>
+          <div><span>Total</span><strong>{{ importe(opcion.total, opcion.moneda) }}</strong></div>
+          <div><span>Política</span><strong>{{ opcion.politicaCodigo }}</strong></div>
+        </div>
+      }
+
+      <form class="formulario" [formGroup]="huesped" (ngSubmit)="crearReserva()" novalidate>
+        <label class="campo">
+          <span>Nombre del huésped</span>
+          <input formControlName="nombre" maxlength="120" autocomplete="name" required />
+          @if (mensajeValidacion('nombre'); as mensaje) { <small class="error-campo">{{ mensaje }}</small> }
+        </label>
+        <label class="campo">
+          <span>Correo electrónico</span>
+          <input type="email" formControlName="correo" maxlength="160" autocomplete="email" required />
+          @if (mensajeValidacion('correo'); as mensaje) { <small class="error-campo">{{ mensaje }}</small> }
+        </label>
+        <label class="campo">
+          <span>Teléfono (opcional)</span>
+          <input formControlName="telefono" maxlength="40" autocomplete="tel" />
+        </label>
+        <label class="consentimiento">
+          <input type="checkbox" formControlName="aceptaTratamientoDatos" />
+          <span>Acepto el tratamiento de mis datos para gestionar la reserva y la estancia. Es obligatorio.</span>
+        </label>
+        @if (mensajeValidacion('aceptaTratamientoDatos'); as mensaje) { <small class="error-campo">{{ mensaje }}</small> }
+        <label class="consentimiento">
+          <input type="checkbox" formControlName="aceptaComunicaciones" />
+          <span>Acepto recibir comunicaciones comerciales. Es opcional y no condiciona la reserva.</span>
+        </label>
+        <button class="boton" type="submit" [disabled]="creandoReserva() || segundosRestantes() === 0">
+          {{ creandoReserva() ? 'Creando reserva…' : 'Continuar al pago' }}
+        </button>
+      </form>
+    </section>
+  }
+
+  @if (paso() === 'pago') {
+    <section class="panel pago">
+      <p class="etiqueta">Pago seguro</p>
+      <h2>{{ estadoPagoTexto() }}</h2>
+      @if (totalReserva(); as total) {
+        <p class="total">{{ importe(total) }}</p>
+      }
+      <p class="nota">
+        El pago se completa en la página alojada del proveedor. No introduzcas datos de tarjeta en esta aplicación.
+        La reserva solo se confirma cuando el servidor recibe la verificación del pago.
+      </p>
+      <div class="acciones">
+        @if (credenciales()?.pago) {
+          <button class="boton" type="button" [disabled]="pagando()" (click)="pagar()">
+            {{ pagando() ? 'Abriendo pago…' : 'Ir a pagar' }}
+          </button>
+        }
+        <button class="boton boton--suave" type="button" [disabled]="consultandoEstado()" (click)="consultarEstado()">
+          {{ consultandoEstado() ? 'Consultando…' : 'Ya pagué: consultar estado' }}
+        </button>
+      </div>
+      @if (estadoReserva(); as estado) {
+        <dl class="estado">
+          <div><dt>Estado de la reserva</dt><dd>{{ estado.estado }}</dd></div>
+          <div><dt>Código de confirmación</dt><dd>{{ estado.codigoConfirmacion ?? 'Se mostrará al confirmarse' }}</dd></div>
+          <div><dt>Comunicación</dt><dd>{{ estado.estadoComunicacion }}</dd></div>
+        </dl>
+      }
+      @if (estadoReserva()?.estado === 'CONFIRMADA') {
+        <app-aviso>Reserva confirmada. Conserva el código <strong>{{ estadoReserva()?.codigoConfirmacion }}</strong>.</app-aviso>
+      }
+      <p class="nota">¿Ya tienes un enlace de pre-registro? <a routerLink="/pre-registro">Complétalo aquí</a>.</p>
+    </section>
+  }
+</div>

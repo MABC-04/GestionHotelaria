@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -72,6 +72,22 @@ describe('AuthService y autorización cliente S4.1', () => {
     auth.refrescarSesion().subscribe({ error: () => undefined });
     http.expectOne('/api/auth/sesion').flush(null, { status: 403, statusText: 'Forbidden' });
     expect(auth.sesion()).toEqual(SESION);
+  });
+
+  it('un 401 público no cierra la sesión ni sustituye la credencial pública por el JWT', () => {
+    auth.sesion.set(SESION);
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const cliente = TestBed.inject(HttpClient);
+
+    cliente.get('/api/publico/pre-registros', {
+      headers: { Authorization: 'Publico token-publico' },
+    }).subscribe({ error: () => undefined });
+    const peticion = http.expectOne('/api/publico/pre-registros');
+    expect(peticion.request.headers.get('Authorization')).toBe('Publico token-publico');
+    peticion.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(auth.sesion()).toEqual(SESION);
+    expect(navegar).not.toHaveBeenCalled();
   });
 
   it('los guards distinguen ausencia de sesión y permiso vigente', () => {

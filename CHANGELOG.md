@@ -3,6 +3,35 @@
 Todas las fechas están en ISO 8601. El proyecto sigue un versionado
 `MAJOR.MINOR.PATCH` con hitos por entrega.
 
+## [Sin publicar] — 2026-11-30 — Sprint 5 parcial sobre V1–V11
+
+### Añadido
+
+- HU-02/HU-19: API y UI públicas de disponibilidad, retención, reserva y
+  Checkout Stripe exclusivamente TEST, con restricciones recalculadas en servidor.
+- HU-23/HU-24: pre-registro, bandeja operativa, outbox SMTP y recordatorios.
+- CU-19/RN-08: no-show manual/automático, idempotente y sin nuevo cargo automático.
+- V10 persiste pagos, eventos, credenciales públicas, pre-registro, outbox y
+  no-show; V11 añade el consentimiento opcional de comunicaciones.
+- Contratos REST y receta portable para Stripe CLI/Mailpit sin secretos.
+
+### Verificado
+
+- S5.1 y S5.2: evidencia aprobada registrada en `memoria.md`; modelo, backend y
+  PostgreSQL focalizados sin omitidos.
+- S5.3 y S5.4.1: pruebas focalizadas y builds aprobados según el handoff de QA.
+- S5.4.2: modelo/MDD 16/16 y backend IT 20/20 sin omitidos, incluida instalación
+  V1–V11, actualización V9→V11, requisitos S5 y RN-01 con 100 contendientes.
+- S5.4.3 contrastó documentalmente Ecore/OCL/catálogo Java y V1–V11; la matriz
+  se regeneró con su herramienta.
+
+### No aceptado / pendiente externo
+
+- Stripe TEST real, webhook mediante Stripe CLI, SMTP/Mailpit y Playwright S5 no
+  se ejecutaron ni se aprueban en este cierre.
+- Sprint 5 permanece **parcial**; este cierre documental no sustituye su
+  aceptación integral. Fase C también sigue abierta por C-23/C-24.
+
 ## [Sin publicar] — 2026-11-30 — Sprint 4 aceptado sobre V1–V9
 
 ### Añadido

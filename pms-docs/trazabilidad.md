@@ -3,20 +3,20 @@
 > Documento **generado automáticamente** por `pms-generator` en la fase `process-classes`. No editar a mano.
 > Regenerar con `./mvnw.cmd -pl pms-generator -am process-classes`.
 
-- **Versión:** 0.1.0-SNAPSHOT (Fase C, Bloque 6 / C-01–C-22; D0.1–D0.2)
-- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; Sprint 4 aceptado (HU-09, HU-26, HU-27 y HU-30) y M2 aprobado; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); C-23/C-24 pendientes manuales; Fase C continúa abierta
-- **Metamodelo:** `reservas.ecore` (24 clases, 12 enumeraciones, 5 tipos de dato)
-- **Especificación:** `reservas.ocl` (56 invariantes en 15 contextos)
-- **Implementación:** `CatalogoInvariantes` (56 validadores Java)
-- **Persistencia:** migraciones Flyway `V1`–`V9` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`, `V9__preferencias_huesped.sql`)
+- **Versión:** 0.1.0-SNAPSHOT (S5.2; Fase C continúa abierta)
+- **Estado:** C-01–C-22 y D0.1–D0.2 implementados; Sprint 4 aceptado (HU-09, HU-26, HU-27 y HU-30) y M2 aprobado; HU-07 cubierta solo para consulta (movimiento/drag-and-drop pendiente); S5.1 cerrado; S5.2 cerrado: backend público, pagos TEST, pre-registro, notificaciones y no-show validados con pruebas focalizadas y gate PostgreSQL 16.16 de 47/47 sin omitidos; C-23/C-24 pendientes manuales; Fase C continúa abierta
+- **Metamodelo:** `reservas.ecore` (30 clases, 17 enumeraciones, 5 tipos de dato)
+- **Especificación:** `reservas.ocl` (67 invariantes en 21 contextos)
+- **Implementación:** `CatalogoInvariantes` (67 validadores Java)
+- **Persistencia:** migraciones Flyway `V1`–`V10` (`V5__estancia_folio_cobros.sql`, `V6__roles_permisos_operativos.sql`, `V7__retenciones_por_habitacion.sql`, `V8__tarifas_y_precios.sql`, `V9__preferencias_huesped.sql`, `V10__pagos_publicos_y_no_show.sql`)
 
 ## Resumen de enforcement
 
 | Mecanismo | Invariantes | Cobertura |
 |---|---:|---:|
-| Modelo (validador Java) | 56 | 100 % |
-| Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 29 | 52 % |
-| Prueba automatizada | 30 | 54 % |
+| Modelo (validador Java) | 67 | 100 % |
+| Base de datos (CHECK, UNIQUE, EXCLUDE, trigger) | 42 | 63 % |
+| Prueba automatizada | 43 | 64 % |
 
 > El invariante OCL **nunca** es el mecanismo de concurrencia. PostgreSQL resuelve las carreras con `rh_sin_solape` y, para retenciones, con el bloqueo de habitación de `validar_retencion_inventario` y `proteger_linea_con_retenciones`; se demuestra en `SinSolapamientoIT#concurrenciaCienHilos` y en las carreras de `RetencionInventarioIT`.
 
@@ -27,15 +27,20 @@
 | CU-06 | 3 |
 | CU-12 | 3 |
 | DEC-04 | 5 |
+| HU-02 | 5 |
+| HU-02/HU-05 | 1 |
+| HU-02/HU-23 | 1 |
+| HU-23 | 1 |
+| HU-24 | 1 |
 | RN-01 | 1 |
 | RN-01b | 1 |
 | RN-02 | 3 |
 | RN-03 | 1 |
-| RN-04 | 5 |
+| RN-04 | 6 |
 | RN-05 | 4 |
 | RN-06 | 3 |
 | RN-07 | 3 |
-| RN-08 | 2 |
+| RN-08 | 3 |
 | RN-09 | 2 |
 | RN-10 | 3 |
 | RN-11 | 2 |
@@ -60,6 +65,8 @@
 | S4.1 | HU-26 | JWT de identidad con permisos recargados desde PostgreSQL; administración de usuarios/roles; anti-escalación; protección de último administrador y `SISTEMA` | backend 25/25; Angular 25/25; PostgreSQL 11 escenarios distintos/0 omitidos |
 | S4.2 | HU-09; HU-27; HU-30; RN-12; RN-15 | perfil e historial de estancias, notas/preferencias y Flyway V9; bitácora paginada y redactada; indicadores por habitaciones-noche reales/proyectadas | backend 6/6; PostgreSQL 10/10 (`skipped=0`); modelo 5/5; Angular 19/19 |
 | S4.3 / M2 | HU-09; HU-26; HU-27; HU-30 | aceptación integral de Sprint 4 y regresión del flujo operativo S3 | `sprint4.spec.ts` 4/4; `flujo-hotel.spec.ts` 1/1 (Chromium) |
+| S5.1 | HU-02; HU-19; HU-23; HU-24; CU-19/RN-08 | modelo MDD de pagos, credenciales, pre-registro, outbox y no-show; contratos `/api/publico`; Flyway V10 | `S51ModeloTest`; `PagosPublicosNoShowIT`; `ActualizacionV9V10IT` |
+| S5.2 | HU-02; HU-19; HU-23; HU-24; CU-19/RN-08 | backend público con credenciales separadas de JWT; Stripe Checkout TEST confirmado solo por webhook; pre-registro, outbox SMTP, recordatorios, compensaciones durables, no-show y límites antiabuso | backend focalizado 21/21; `S52BackendIT` 6/6; regresión PostgreSQL 47/47 sin omitidos |
 
 ## Matriz completa
 
@@ -76,6 +83,7 @@
 | RN-04 | `estanciaMinimaCumplida` | `ReservaHabitacion` | ✅ | — | — |
 | RN-04 | `estanciaMaximaCumplida` | `ReservaHabitacion` | ✅ | — | — |
 | RN-04 | `cierreDeLlegada` | `ReservaHabitacion` | ✅ | — | — |
+| RN-04 | `cierreDeSalida` | `ReservaHabitacion` | ✅ | `tarifa.cierre_salida_dias` CHECK (V10) + servicios interno y público | `S51ModeloTest`; `S52BackendIT` |
 | RN-05 | `flexible` | `PoliticaCancelacion` | ✅ | `politica_flexible` | — |
 | RN-05 | `moderada` | `PoliticaCancelacion` | ✅ | `politica_moderada` | `ReservaIT#cancelacionConCargo` |
 | RN-05 | `noReembolsable` | `PoliticaCancelacion` | ✅ | `politica_no_reembolsable` | `ReservaIT#cancelacionNoReembolsable` |
@@ -85,8 +93,9 @@
 | RN-06 | `confirmadaRequiereGarantia` | `Reserva` | ✅ | — | `ReservaIT#confirmarGarantiasAutorizadas`, `#confirmarRechazaPermisoYGarantia` |
 | RN-07 | `habitacionLista` | `Estancia` | ✅ | — | `FaseCModeloTest#habitacionLista`; `OperacionHotelIT#checkInFelizYDuplicadoAtomico`, `#checkInExcepcionalConEvidenciaY403` |
 | RN-07 | `habitacionNoBloqueada` | `Estancia` | ✅ | — | `OperacionHotelIT#checkInNuncaAdmiteHabitacionFueraDeServicio` |
-| RN-08 | `noShowTrasHoraLimite` | `Reserva` | ✅ | — | — |
-| RN-08 | `noShowConCargo` | `Reserva` | ✅ | — | — |
+| RN-08 | `noShowTrasHoraLimite` | `Reserva` | ✅ | `validar_y_aplicar_no_show` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| RN-08 | `noShowConCargo` | `Reserva` | ✅ | `validar_y_aplicar_no_show` + pagos netos (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| RN-08 | `noShowOperacionIdempotente` | `Reserva` | ✅ | `registrar_no_show` + UNIQUE de operación (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
 | RN-09 | `descuentoAprobado` | `Reserva` | ✅ | — | `FixtureValidacionTest` (violación esperada) |
 | RN-09 | `descuentoEnRango` | `Reserva` | ✅ | `descuento_porcentaje` CHECK 0..100 | — |
 | RN-10 | `minimoHabitaciones` | `BloqueoGrupo` | ✅ | — | — |
@@ -121,13 +130,22 @@
 | CU-12 | `pagoPositivo` | `Pago` | ✅ | `pago_monto_positivo_ck` (V5) | `FaseCModeloTest#movimientosPositivos`; `EstanciaFolioIT#reglasFinancieras` |
 | RN-12 | `pagoAuditado` | `Pago` | ✅ | `ctr_pago_bitacora` (V5) | `FaseCModeloTest#pagoAuditado`; `EstanciaFolioIT#bitacoraDePagoDiferida`; `OperacionHotelIT#movimientosIdempotentesYAtomicos` |
 | CU-12 | `operacionesIdUnicasPorTipo` | `Folio` | ✅ | `cargo_folio_operacion_uk` + `pago_folio_operacion_uk` (V5) | `FaseCModeloTest#operacionesIdUnicasPorTipo`; `EstanciaFolioIT#idempotenciaEInmutabilidad`; `OperacionHotelIT#movimientosIdempotentesYAtomicos`, `#carreraMismoOperacionId` |
+| HU-02 | `transaccionPagoCoherente` | `TransaccionPago` | ✅ | CHECK/UNIQUE + `validar_transaccion_pago` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-02 | `monedaPagoPropiedad` | `TransaccionPago` | ✅ | `validar_transaccion_pago` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-02 | `eventoPagoUnico` | `EventoPago` | ✅ | `evento_proveedor_referencia_uk` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-02 | `ultimoEventoPagoVigente` | `TransaccionPago` | ✅ | `aplicar_evento_proveedor_pago` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-02/HU-05 | `reembolsoTransaccionCoherente` | `TransaccionPago` | ✅ | `transaccion_reembolso_ck` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-02 | `operacionPagoDurable` | `OperacionPago` | ✅ | CHECK/UNIQUE de `operacion_pago` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-23 | `preRegistroSoloReservaConfirmada` | `PreRegistro` | ✅ | `validar_pre_registro` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-02/HU-23 | `credencialPublicaSegura` | `CredencialPublica` | ✅ | CHECK/UNIQUE + `validar_credencial_publica` (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
+| HU-24 | `outboxNotificacionDeduplicable` | `Notificacion` | ✅ | UNIQUE de outbox SMTP (V10) | `S51ModeloTest`; `PagosPublicosNoShowIT`; `S52BackendIT` |
 
 ## Brechas declaradas
 
 Una brecha no es un olvido: es una decisión de alcance. Las invariantes sin mecanismo en base de datos se validan en el modelo y en el servicio; las que no tienen prueba todavía son deuda técnica registrada para los sprints siguientes.
 
-- **Sin refuerzo en base de datos (27):** `bloqueoNoSolapaReserva`, `lateCheckOutRequiereAutorizacion`, `earlyCheckInRequiereAutorizacion`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `cargoCancelacionConforme`, `sinGarantiaTieneHoraLimite`, `expiradaSoloSinGarantia`, `confirmadaRequiereGarantia`, `habitacionLista`, `habitacionNoBloqueada`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoAprobado`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
-- **Sin prueba automatizada (26):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `noShowTrasHoraLimite`, `noShowConCargo`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
+- **Sin refuerzo en base de datos (25):** `bloqueoNoSolapaReserva`, `lateCheckOutRequiereAutorizacion`, `earlyCheckInRequiereAutorizacion`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `cargoCancelacionConforme`, `sinGarantiaTieneHoraLimite`, `expiradaSoloSinGarantia`, `confirmadaRequiereGarantia`, `habitacionLista`, `habitacionNoBloqueada`, `descuentoAprobado`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
+- **Sin prueba automatizada (24):** `bloqueoNoSolapaReserva`, `horasEstandar`, `datosMinimos`, `todasLasNochesTienenPrecio`, `tarifaVigente`, `estanciaMinimaCumplida`, `estanciaMaximaCumplida`, `cierreDeLlegada`, `flexible`, `descuentoEnRango`, `minimoHabitaciones`, `cutoffValido`, `vencidoLiberaInventario`, `cierreNoRetrocede`, `noModificableTrasCierre`, `fueraDeServicioSinReservasActivas`, `overbookingControlado`, `overbookingDesactivadoPorDefecto`, `fechasCoherentes`, `codigoConfirmacionUnico`, `fechasDentroDeReserva`, `tipoHabitacionCoherente`, `totalConsistente`, `capacidadRespetada`
 
 ## Contratos que sostienen esta matriz
 

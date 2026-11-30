@@ -33,7 +33,7 @@ public class InventarioService {
             SELECT t.id, t.codigo, t.nombre, th.codigo AS tipo_codigo, t.plan,
                    p.codigo AS politica_codigo, p.horas_limite, p.cargo_noches,
                    p.cargo_porcentaje, p.reembolsable, t.estancia_minima,
-                   t.estancia_maxima, t.cierre_llegada_dias,
+                    t.estancia_maxima, t.cierre_llegada_dias, t.cierre_salida_dias,
                     t.vigencia_inicio, t.vigencia_fin, t.activa,
                     min(pn.monto) AS monto_por_noche,
                     min(pn.impuesto_porcentaje) AS impuesto_porcentaje
@@ -51,7 +51,7 @@ public class InventarioService {
             SELECT t.id, t.codigo, t.nombre, th.codigo AS tipo_codigo, t.plan,
                    p.codigo AS politica_codigo, p.horas_limite, p.cargo_noches,
                    p.cargo_porcentaje, p.reembolsable, t.estancia_minima,
-                   t.estancia_maxima, t.cierre_llegada_dias,
+                    t.estancia_maxima, t.cierre_llegada_dias, t.cierre_salida_dias,
                    t.vigencia_inicio, t.vigencia_fin, t.activa,
                    min(pn.monto) AS monto_por_noche,
                    min(pn.impuesto_porcentaje) AS impuesto_porcentaje
@@ -110,10 +110,11 @@ public class InventarioService {
                 INSERT INTO tarifa (
                     id, tipo_habitacion_id, politica_cancelacion_id, codigo,
                     nombre, plan, vigencia_inicio, vigencia_fin,
-                    estancia_minima, estancia_maxima, cierre_llegada_dias, activa
+                    estancia_minima, estancia_maxima, cierre_llegada_dias,
+                    cierre_salida_dias, activa
                 ) VALUES (
                     :id, :tipo, :politica, :codigo, :nombre, :plan,
-                    :inicio, :fin, :minima, :maxima, :cierre, true
+                    :inicio, :fin, :minima, :maxima, :cierre, :cierreSalida, true
                 )
                 """)
                 .param("id", id)
@@ -127,6 +128,7 @@ public class InventarioService {
                 .param("minima", solicitud.estanciaMinima())
                 .param("maxima", solicitud.estanciaMaxima())
                 .param("cierre", solicitud.cierreLlegadaDias())
+                .param("cierreSalida", cierreSalida(solicitud))
                 .update();
         reemplazarNoches(id, solicitud);
         auditar(id, usuario.id(), "CREAR", null, resumenSolicitud(solicitud, true));
@@ -158,7 +160,8 @@ public class InventarioService {
                        codigo = :codigo, nombre = :nombre, plan = :plan,
                        vigencia_inicio = :inicio, vigencia_fin = :fin,
                        estancia_minima = :minima, estancia_maxima = :maxima,
-                       cierre_llegada_dias = :cierre
+                        cierre_llegada_dias = :cierre,
+                        cierre_salida_dias = :cierreSalida
                  WHERE id = :id
                 """)
                 .param("tipo", tipoId)
@@ -171,6 +174,7 @@ public class InventarioService {
                 .param("minima", solicitud.estanciaMinima())
                 .param("maxima", solicitud.estanciaMaxima())
                 .param("cierre", solicitud.cierreLlegadaDias())
+                .param("cierreSalida", cierreSalida(solicitud))
                 .param("id", id)
                 .update();
         reemplazarNoches(id, solicitud);
@@ -238,7 +242,8 @@ public class InventarioService {
                 rs.getObject("vigencia_fin", LocalDate.class),
                 rs.getBoolean("activa"),
                 rs.getBigDecimal("monto_por_noche"),
-                rs.getBigDecimal("impuesto_porcentaje"));
+                rs.getBigDecimal("impuesto_porcentaje"),
+                rs.getInt("cierre_salida_dias"));
     }
 
     private UUID tipoId(String codigo) {
@@ -326,6 +331,7 @@ public class InventarioService {
                 && Objects.equals(actual.estanciaMinima(), nuevo.estanciaMinima())
                 && Objects.equals(actual.estanciaMaxima(), nuevo.estanciaMaxima())
                 && Objects.equals(actual.cierreLlegadaDias(), nuevo.cierreLlegadaDias())
+                && Objects.equals(actual.cierreSalidaDias(), cierreSalida(nuevo))
                 && iguales(actual.montoPorNoche(), nuevo.montoPorNoche())
                 && iguales(actual.impuestoPorcentaje(), nuevo.impuestoPorcentaje());
     }
@@ -340,7 +346,8 @@ public class InventarioService {
                 + tarifa.vigenciaInicio() + "|" + tarifa.vigenciaFin() + "|"
                 + tarifa.estanciaMinima() + "|" + tarifa.estanciaMaxima() + "|"
                 + tarifa.cierreLlegadaDias() + "|" + tarifa.montoPorNoche() + "|"
-                + tarifa.impuestoPorcentaje() + "|" + tarifa.activa();
+                + tarifa.impuestoPorcentaje() + "|" + tarifa.cierreSalidaDias()
+                + "|" + tarifa.activa();
     }
 
     private static String resumenSolicitud(GuardarTarifaRequest tarifa, boolean activa) {
@@ -350,7 +357,12 @@ public class InventarioService {
                 + tarifa.vigenciaFin() + "|" + tarifa.estanciaMinima() + "|"
                 + tarifa.estanciaMaxima() + "|" + tarifa.cierreLlegadaDias() + "|"
                 + tarifa.montoPorNoche() + "|" + tarifa.impuestoPorcentaje() + "|"
+                + cierreSalida(tarifa) + "|"
                 + activa;
+    }
+
+    private static int cierreSalida(GuardarTarifaRequest tarifa) {
+        return tarifa.cierreSalidaDias() == null ? 0 : tarifa.cierreSalidaDias();
     }
 
     private static void exigirModificar(UsuarioAutenticado usuario) {

@@ -92,9 +92,9 @@ class TarifasPreciosIT {
     }
 
     @Test
-    @DisplayName("V8 actualiza V1-V7 sin perder precios cero legados")
+    @DisplayName("V8-V11 actualizan V1-V7 sin perder precios cero legados")
     void actualizaAV8SinPerdida() throws SQLException {
-        assertEquals("8", texto("""
+        assertEquals("11", texto("""
                 SELECT version FROM flyway_schema_history
                  WHERE success ORDER BY installed_rank DESC LIMIT 1
                 """));

@@ -1,0 +1,154 @@
+.publico {
+  display: grid;
+  gap: 18px;
+}
+
+.buscador {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.buscador .boton {
+  align-self: end;
+}
+
+.nota,
+.etiqueta {
+  color: var(--tenue);
+  font-size: 0.85rem;
+}
+
+.resultado {
+  display: grid;
+  gap: 14px;
+}
+
+.resultado__cabecera,
+.retencion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.opciones,
+.alternativas {
+  display: grid;
+  gap: 14px;
+}
+
+.opcion {
+  display: grid;
+  gap: 14px;
+  padding: 22px 24px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.opcion h2,
+.pago h2,
+.alternativas h2 {
+  margin: 4px 0;
+  font-family: var(--serif);
+}
+
+.opcion dl,
+.estado,
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.opcion dl div,
+.estado div,
+.resumen div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--superficie-2);
+}
+
+dt,
+.resumen span {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+dd,
+.resumen strong {
+  margin: 0;
+  font-weight: 600;
+}
+
+.alternativa {
+  padding: 16px 18px;
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+}
+
+.alternativa__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.consentimiento {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: start;
+  gap: 10px;
+  color: var(--tenue);
+  font-size: 0.86rem;
+}
+
+.consentimiento input {
+  margin-top: 3px;
+}
+
+.error-campo {
+  color: var(--rojo);
+  font-size: 0.78rem;
+}
+
+.formulario .boton {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.total {
+  margin: 8px 0;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+@media (max-width: 640px) {
+  .opcion {
+    padding: 16px;
+  }
+}

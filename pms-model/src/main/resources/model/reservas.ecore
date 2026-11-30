@@ -117,6 +117,40 @@
         <eLiterals name="ESTANCIA_EXCEPCION_AUTORIZAR" value="18" />
     </eClassifiers>
 
+    <eClassifiers xsi:type="ecore:EEnum" name="EstadoPago">
+        <eLiterals name="PENDIENTE" value="0" />
+        <eLiterals name="APROBADO" value="1" />
+        <eLiterals name="RECHAZADO" value="2" />
+        <eLiterals name="CANCELADO" value="3" />
+        <eLiterals name="REEMBOLSADO" value="4" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EEnum" name="PropositoCredencial">
+        <eLiterals name="SESION_RESERVA" value="0" />
+        <eLiterals name="CONSULTA_RESERVA" value="1" />
+        <eLiterals name="PAGO_RESERVA" value="2" />
+        <eLiterals name="PRE_REGISTRO" value="3" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EEnum" name="OrigenNoShow">
+        <eLiterals name="MANUAL" value="0" />
+        <eLiterals name="AUTOMATICO" value="1" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EEnum" name="TipoOperacionPago">
+        <eLiterals name="CREAR_CHECKOUT" value="0" />
+        <eLiterals name="EXPIRAR_CHECKOUT" value="1" />
+        <eLiterals name="REEMBOLSAR" value="2" />
+        <eLiterals name="RECONCILIAR" value="3" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EEnum" name="EstadoOperacionPago">
+        <eLiterals name="PENDIENTE" value="0" />
+        <eLiterals name="EN_PROCESO" value="1" />
+        <eLiterals name="COMPLETADA" value="2" />
+        <eLiterals name="FALLIDA" value="3" />
+    </eClassifiers>
+
     <!-- ================================================================
          PROPIEDAD — contexto raíz del sistema (DEC-07, mono-propiedad)
          ================================================================ -->
@@ -141,6 +175,7 @@
              para no duplicar la relación 1..* existente. -->
         <eStructuralFeatures xsi:type="ecore:EReference" name="ultimoCierre" eType="#//CierreDia" transient="true" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="overbookingHabilitadoPor" eType="#//Usuario" eOpposite="#//Usuario/propiedadesOverbooking" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="operacionesPago" upperBound="-1" eType="#//OperacionPago" eOpposite="#//OperacionPago/propiedad" />
     </eClassifiers>
 
     <!-- ================================================================
@@ -243,6 +278,7 @@
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="estanciaMinima" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt" defaultValueLiteral="1" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="estanciaMaxima" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt" defaultValueLiteral="0" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="cierreLlegadaDias" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt" defaultValueLiteral="0" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="cierreSalidaDias" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt" defaultValueLiteral="0" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="activa" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="true" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="tipoHabitacion" lowerBound="1" eType="#//TipoHabitacion" eOpposite="#//TipoHabitacion/tarifas" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="politicaCancelacion" lowerBound="1" eType="#//PoliticaCancelacion" eOpposite="#//PoliticaCancelacion/tarifas" />
@@ -302,6 +338,8 @@
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="creadaEn" lowerBound="1" eType="#//EDateTime" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="modificadaEn" eType="#//EDateTime" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="fechaNoShow" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="operacionNoShowId" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="origenNoShow" eType="#//OrigenNoShow" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="fechaCancelacion" eType="#//EDateTime" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="motivoCancelacion" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="cargoCancelacion" eType="#//Decimal" defaultValueLiteral="0" />
@@ -318,6 +356,10 @@
         <eStructuralFeatures xsi:type="ecore:EReference" name="estancia" eType="#//Estancia" eOpposite="#//Estancia/reserva" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="grupo" eType="#//GrupoReserva" eOpposite="#//GrupoReserva/reservas" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="modificadaPor" eType="#//Usuario" eOpposite="#//Usuario/reservasModificadas" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="transaccionesPago" upperBound="-1" eType="#//TransaccionPago" eOpposite="#//TransaccionPago/reserva" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="preRegistro" eType="#//PreRegistro" eOpposite="#//PreRegistro/reserva" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="credencialesPublicas" upperBound="-1" eType="#//CredencialPublica" eOpposite="#//CredencialPublica/reserva" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="notificaciones" upperBound="-1" eType="#//Notificacion" eOpposite="#//Notificacion/reserva" />
     </eClassifiers>
 
     <eClassifiers xsi:type="ecore:EClass" name="ReservaHabitacion">
@@ -357,6 +399,7 @@
         <eStructuralFeatures xsi:type="ecore:EReference" name="tipoHabitacion" lowerBound="1" eType="#//TipoHabitacion" eOpposite="#//TipoHabitacion/retenciones" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="habitacion" lowerBound="1" eType="#//Habitacion" eOpposite="#//Habitacion/retenciones" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" eType="#//Reserva" eOpposite="#//Reserva/retenciones" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="credencialesPublicas" upperBound="-1" eType="#//CredencialPublica" eOpposite="#//CredencialPublica/retencion" />
     </eClassifiers>
 
     <eClassifiers xsi:type="ecore:EClass" name="BloqueoHabitacion">
@@ -448,5 +491,89 @@
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="referencia" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
         <eStructuralFeatures xsi:type="ecore:EAttribute" name="fecha" lowerBound="1" eType="#//EDateTime" />
         <eStructuralFeatures xsi:type="ecore:EReference" name="folio" lowerBound="1" eType="#//Folio" eOpposite="#//Folio/pagos" />
+    </eClassifiers>
+
+    <!-- ================================================================
+         S5.1 — Pago público, pre-registro y outbox de notificaciones
+         ================================================================ -->
+    <eClassifiers xsi:type="ecore:EClass" name="TransaccionPago">
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="proveedor" lowerBound="1" defaultValueLiteral="STRIPE" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="operacionIdempotente" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="identidadIdempotente" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="payloadHash" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="referenciaCheckout" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="referenciaPago" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="importe" lowerBound="1" eType="#//Decimal" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="importeReembolsado" lowerBound="1" defaultValueLiteral="0" eType="#//Decimal" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="moneda" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="estado" lowerBound="1" eType="#//EstadoPago" defaultValueLiteral="PENDIENTE" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="modoPrueba" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="true" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="creadaEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="actualizadaEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" lowerBound="1" eType="#//Reserva" eOpposite="#//Reserva/transaccionesPago" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="eventos" upperBound="-1" eType="#//EventoPago" containment="true" eOpposite="#//EventoPago/transaccion" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="operaciones" upperBound="-1" eType="#//OperacionPago" eOpposite="#//OperacionPago/transaccion" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EClass" name="EventoPago">
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="eventoProveedorId" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="ocurridoEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="recibidoEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="estadoComunicado" lowerBound="1" eType="#//EstadoPago" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="aplicado" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="false" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="transaccion" lowerBound="1" eType="#//TransaccionPago" eOpposite="#//TransaccionPago/eventos" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EClass" name="PreRegistro">
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="completadoEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="estadoReservaAlCompletar" lowerBound="1" eType="#//EstadoReserva" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="aceptaTratamientoDatos" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean" defaultValueLiteral="false" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="observacionesLlegada" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" lowerBound="1" eType="#//Reserva" eOpposite="#//Reserva/preRegistro" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EClass" name="CredencialPublica">
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="proposito" lowerBound="1" eType="#//PropositoCredencial" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="alcance" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="tokenHash" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="creadaEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="expiraEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="revocadaEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" eType="#//Reserva" eOpposite="#//Reserva/credencialesPublicas" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="retencion" eType="#//RetencionInventario" eOpposite="#//RetencionInventario/credencialesPublicas" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EClass" name="Notificacion">
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="claveDedupe" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="tipo" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="canal" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="plantilla" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="creadaEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="disponibleEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="enviadaEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="intentos" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt" defaultValueLiteral="0" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="ultimoError" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="reserva" lowerBound="1" eType="#//Reserva" eOpposite="#//Reserva/notificaciones" />
+    </eClassifiers>
+
+    <eClassifiers xsi:type="ecore:EClass" name="OperacionPago">
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" eType="#//UUID" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="tipo" lowerBound="1" eType="#//TipoOperacionPago" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="claveIdempotencia" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="payloadHash" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="estado" lowerBound="1" eType="#//EstadoOperacionPago" defaultValueLiteral="PENDIENTE" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="intentos" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt" defaultValueLiteral="0" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="proximoIntentoEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="ultimoError" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="creadaEn" lowerBound="1" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="iniciadaEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EAttribute" name="completadaEn" eType="#//EDateTime" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="propiedad" lowerBound="1" eType="#//Propiedad" eOpposite="#//Propiedad/operacionesPago" />
+        <eStructuralFeatures xsi:type="ecore:EReference" name="transaccion" eType="#//TransaccionPago" eOpposite="#//TransaccionPago/operaciones" />
     </eClassifiers>
 </ecore:EPackage>

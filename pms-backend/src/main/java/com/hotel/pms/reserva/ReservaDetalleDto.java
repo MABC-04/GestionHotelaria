@@ -23,5 +23,8 @@ public record ReservaDetalleDto(
         String politicaCancelacion,
         BigDecimal cargoCancelacion,
         String motivoCancelacion,
-        List<LineaReservaDto> lineas) {
+        List<LineaReservaDto> lineas,
+        String estadoPago,
+        String estadoPreRegistro,
+        String estadoNotificaciones) {
 }

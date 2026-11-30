@@ -3,6 +3,7 @@ package com.hotel.pms.reserva;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -162,6 +163,54 @@ class ReservaIT {
         assertEquals(1, detalle.lineas().size());
         assertEquals("101", detalle.lineas().get(0).numero());
         assertEquals(1, contar("SELECT count(*) FROM bitacora WHERE entidad_id = ? AND accion = 'CREAR'", id));
+    }
+
+    @Test
+    @DisplayName("la ficha enmascara pago, pre-registro y notificaciones según permiso")
+    void estadosIntegracionEnmascarados() {
+        UUID id = servicio.crear(solicitud(LocalDate.of(2026, 9, 10),
+                LocalDate.of(2026, 9, 12), "TARJETA", BigDecimal.ZERO, null), GERENTE_AUTH);
+        UUID propiedad = consultarUuid("SELECT propiedad_id FROM reserva WHERE id = ?", id);
+        ejecutar("""
+                INSERT INTO transaccion_pago(
+                    id, propiedad_id, reserva_id, operacion_id, tipo_operacion,
+                    identidad_idempotente, payload_hash, importe, moneda, estado)
+                VALUES (?, ?, ?, ?, 'CREAR_CHECKOUT', ?, repeat('a', 64),
+                        100.00, 'USD', 'PENDIENTE')
+                """, UUID.randomUUID(), propiedad, id, UUID.randomUUID(), "pago-it-" + id);
+        actualizarEstado(id, "CONFIRMADA");
+        UUID credencial = UUID.randomUUID();
+        ejecutar("""
+                INSERT INTO credencial_publica(
+                    id, propiedad_id, reserva_id, proposito, token_hash, alcance, expira_en)
+                VALUES (?, ?, ?, 'PRE_REGISTRO', repeat('b', 64),
+                        ARRAY['PRE_REGISTRO:LEER','PRE_REGISTRO:ESCRIBIR'],
+                        now() + interval '1 day')
+                """, credencial, propiedad, id);
+        ejecutar("""
+                INSERT INTO pre_registro(id, reserva_id, credencial_publica_id)
+                VALUES (?, ?, ?)
+                """, UUID.randomUUID(), id, credencial);
+        ejecutar("""
+                INSERT INTO notificacion_smtp_outbox(
+                    id, reserva_id, tipo, plantilla, clave_deduplicacion,
+                    programada_en, proximo_intento_en, estado)
+                VALUES (?, ?, 'CONFIRMACION', 'confirmacion', ?, now(), now(), 'PENDIENTE')
+                """, UUID.randomUUID(), id, "notif-it-" + id);
+
+        UsuarioAutenticado operativo = new UsuarioAutenticado(GERENTE, "gerente",
+                List.of("FOLIO_LEER", "ESTANCIA_LEER"));
+        ReservaDetalleDto completo = servicio.obtener(id, operativo);
+        assertEquals("PENDIENTE", completo.estadoPago());
+        assertEquals("BORRADOR", completo.estadoPreRegistro());
+        assertEquals("PENDIENTE", completo.estadoNotificaciones());
+
+        UsuarioAutenticado minimo = new UsuarioAutenticado(GERENTE, "basico",
+                List.of("RESERVA_CREAR"));
+        ReservaDetalleDto restringido = servicio.obtener(id, minimo);
+        assertNull(restringido.estadoPago());
+        assertNull(restringido.estadoPreRegistro());
+        assertNull(restringido.estadoNotificaciones());
     }
 
     @Test
@@ -421,17 +470,12 @@ class ReservaIT {
     }
 
     @Test
-    @DisplayName("C-01: una reserva anterior a la fecha operativa no se confirma ni muta estado")
+    @DisplayName("HU-19: una reserva anterior a la fecha operativa se rechaza al crear")
     void confirmarRechazaFueraDeVigencia() {
-        UUID id = servicio.crear(solicitud(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4),
-                "TARJETA", BigDecimal.ZERO, null), GERENTE_AUTH);
-
-        assertThrows(ConflictoEstadoReservaException.class,
-                () -> servicio.confirmar(id, GERENTE_AUTH));
-
-        assertEquals("PENDIENTE", servicio.obtener(id).estado());
-        assertEquals(0, contar(
-                "SELECT count(*) FROM bitacora WHERE entidad_id = ? AND accion = 'CONFIRMAR'", id));
+        assertThrows(ReglaNegocioException.class, () -> servicio.crear(
+                solicitud(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4),
+                        "TARJETA", BigDecimal.ZERO, null),
+                GERENTE_AUTH));
     }
 
     @Test
@@ -560,6 +604,18 @@ class ReservaIT {
         }
     }
 
+    private static void ejecutar(String sql, Object... parametros) {
+        try (Connection c = pool.getConnection();
+                var ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < parametros.length; i++) {
+                ps.setObject(i + 1, parametros[i]);
+            }
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static long contarBitacoraSistema(UUID id) {
         try (Connection c = pool.getConnection();
                 var ps = c.prepareStatement("""
@@ -630,6 +686,47 @@ class ReservaIT {
                 consumo.setObject(1, id);
                 consumo.setObject(2, id);
                 consumo.execute();
+            }
+            if ("NO_SHOW".equals(estado)) {
+                c.setAutoCommit(false);
+                UUID propiedad;
+                LocalDate fechaOperativa;
+                LocalDate entrada;
+                try (var datos = c.prepareStatement("""
+                        SELECT p.id, p.fecha_operativa, r.fecha_entrada
+                          FROM reserva r JOIN propiedad p ON p.id=r.propiedad_id
+                         WHERE r.id=?
+                        """)) {
+                    datos.setObject(1, id);
+                    var rs = datos.executeQuery();
+                    rs.next();
+                    propiedad = rs.getObject(1, UUID.class);
+                    fechaOperativa = rs.getObject(2, LocalDate.class);
+                    entrada = rs.getObject(3, LocalDate.class);
+                }
+                try (var confirmar = c.prepareStatement(
+                            "UPDATE reserva SET estado='CONFIRMADA' WHERE id=?");
+                        var ajustarFecha = c.prepareStatement(
+                            "UPDATE propiedad SET fecha_operativa=? WHERE id=?");
+                        var noShow = c.prepareStatement("""
+                            SELECT id FROM registrar_no_show(
+                                gen_random_uuid(), ?, gen_random_uuid(),
+                                repeat('a', 64), 'MANUAL',
+                                '00000000-0000-0000-0000-000000000801'::uuid)
+                            """)) {
+                    confirmar.setObject(1, id);
+                    confirmar.executeUpdate();
+                    ajustarFecha.setObject(1, entrada);
+                    ajustarFecha.setObject(2, propiedad);
+                    ajustarFecha.executeUpdate();
+                    noShow.setObject(1, id);
+                    noShow.execute();
+                    ajustarFecha.setObject(1, fechaOperativa);
+                    ajustarFecha.setObject(2, propiedad);
+                    ajustarFecha.executeUpdate();
+                    c.commit();
+                }
+                return;
             }
             try (var ps = c.prepareStatement("UPDATE reserva SET estado = ? WHERE id = ?")) {
                 ps.setString(1, estado);

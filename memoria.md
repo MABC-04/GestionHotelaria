@@ -1,10 +1,11 @@
 # Memoria del proyecto — estado actual
 
 - **Fecha de cierre documental:** 2026-11-30
-- **Estado documental:** Sprint 4 aceptado sobre evidencia S4.1–S4.3
+- **Estado documental:** Sprint 4 aceptado; Sprint 5 parcial tras S5.4.3, no
+  aceptado integralmente
 - **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B, **Bloques 1–6 de Fase C
   (C-00–C-22)**, bloques D0.1/D0.2 y Sprint 4 (perfil, usuarios/roles,
-  bitácora y reportes)
+  bitácora y reportes), más S5.1–S5.3 y correcciones S5.4.1/S5.4.2
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
 - **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B y los
@@ -13,22 +14,28 @@
 
 ## En una frase
 
-El núcleo, los Bloques 1–6 de Fase C y D0.1/D0.2 están validados: 56 invariantes
-y 19 permisos, Flyway V1–V9, confirmación y RN-05/RN-06, check-in/estancias,
+El núcleo, los Bloques 1–6 de Fase C y D0.1/D0.2 están validados: 67 invariantes
+y 19 permisos, Flyway V1–V11, confirmación y RN-05/RN-06, check-in/estancias,
 folios/cargos/pagos simulados, check-out con comprobante interno no fiscal,
 housekeeping, retenciones TTL, calendario de consulta y administración tarifaria.
 PostgreSQL conserva la autoridad concurrente. Sobre esa base se integró el
 Sprint 4 aceptado: perfil con historial real, notas y preferencias;
 administración de usuarios y roles (19 permisos); bitácora consultable; y panel
 de ocupación/ADR/RevPAR. M2 está aprobado por el flujo operativo de S3 + S4.
+S5.1 añade el modelo y V10; S5.2 implementa el backend público, Stripe Checkout
+TEST, pre-registro, notificaciones y no-show. S5.3 añade la interfaz pública de
+reserva y pago, el pre-registro y la operación administrativa disponible. Sus
+gates focalizados están verdes. S5.4.3 consolida contratos, aceptación y
+operación portable; Stripe/webhook, SMTP/Mailpit y Playwright S5 siguen sin
+ejecutarse, por lo que Sprint 5 no se acepta integralmente.
 Fase C **no está completa** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 
 ## Qué está terminado y con qué evidencia
 
 | Elemento | Estado | Evidencia |
 |---|---|---|
-| Metamodelo `reservas.ecore` (24 clases, 12 enums, 5 tipos y 19 permisos) | ✅ | `MetamodeloTest` (6 tests) |
-| Catálogo OCL (56 invariantes) + implementación Java | ✅ | `CatalogoOclTest` (3 tests, sin deriva) |
+| Metamodelo `reservas.ecore` (30 clases, 17 enums, 5 tipos y 19 permisos) | ✅ S5.1 | `MetamodeloTest` (8 tests) |
+| Catálogo OCL (67 invariantes) + implementación Java | ✅ S5.1 | `CatalogoOclTest` (3 tests, sin deriva) |
 | Reglas C-03/C-04 de estancia, folio y cobros | ✅ Bloque 2 | `FaseCModeloTest` (9 tests) |
 | Fixture `.xmi` con exactamente 2 violaciones | ✅ | `FixtureValidacionTest` (3 tests) |
 | Esquema `V1` (inventario, reservas, garantías, retenciones, bitácora) | ✅ | aplicado en PG 16.16 |
@@ -40,6 +47,8 @@ Fase C **no está completa** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 | Migración `V7` (retenciones por habitación y TTL) | ✅ D0.1 | `RetencionInventarioIT` y regresiones de `ReservaIT` |
 | Migración `V8` (tarifas activas sin solape y vigencia de precios) | ✅ D0.2 | `TarifasPreciosIT` 4/4 |
 | Migración `V9` (preferencias del huésped) | ✅ S4.2 | `HuespedIT`; instalación S4.2 V1–V9 |
+| Migración `V10` (pagos públicos, credenciales, pre-registro, outbox y no-show) | ✅ S5.1/S5.2 | instalación limpia V1–V10 y V9→V10; gate S5.2 47/47 IT, sin omitidos |
+| Migración `V11` (consentimiento de comunicaciones) | ✅ S5.4.1/S5.4.2 | instalación V1–V11 y actualización V9→V11 en gate focalizado aprobado |
 | `rh_sin_solape` (`EXCLUDE USING gist` + `btree_gist`) | ✅ | `SinSolapamientoIT` 5/5, `SQLState 23P01` |
 | M1 con 100 hilos → 1 confirmación, 99 rechazos | ✅ | `#concurrenciaCienHilos` |
 | `GET /health` (sonda JDBC + nº de migraciones) | ✅ | `SaludControllerTest` + smoke histórico del 2026-11-18 |
@@ -62,10 +71,10 @@ Fase C **no está completa** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 | C-14–C-17: UI operativa | ✅ Bloque 4 | rutas de estancias/limpieza; Angular 34/34 y build previo correcto |
 | C-18–C-20: aceptación y HU-15 | ✅ Bloque 5 | spec de estancia 4/4; Playwright Chromium 1/1; actualización <5 s |
 | C-21: cierre documental | ✅ Bloque 6 | `docs/verificacion-fase-c-bloque6.md` |
-| C-22: trazabilidad | ✅ Bloque 6 | cierre histórico; matriz vigente de 56 invariantes |
+| C-22: trazabilidad | ✅ Bloque 6 | cierre histórico; matriz vigente de 67 invariantes |
 | S4: HU-09/HU-26/HU-27/HU-30 | ✅ aceptado | S4.1, S4.2 y S4.3; `docs/aceptacion-sprint4.md` |
 | Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ sin UI C | 8 archivos/12 tests; build producción 303.33 kB |
-| Matriz de trazabilidad generada (56 invariantes) | ✅ Sprint 4 aceptado | generada desde `GeneradorTrazabilidad.java`; referencia HU-09/HU-26/HU-27/HU-30 y evidencia S4.1–S4.3 |
+| Matriz de trazabilidad generada (67 invariantes) | ✅ S5.1 | generada desde `GeneradorTrazabilidad.java`; incorpora HU-02/HU-19/HU-23/HU-24 y CU-19/RN-08 |
 | CI (PostgreSQL 16, matriz, Angular y gate de Failsafe) | ✅ escrito | `.github/workflows/ci.yml`; el gate exige reportes, total IT > 0 y `skipped = 0` |
 
 Evidencia histórica consolidada del 2026-11-29, no reejecutada en C-21/C-22:
@@ -111,9 +120,9 @@ regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 |---|---|
 | `pms-model` | `.ecore`, `.ocl` (especificación), `CatalogoInvariantes` (ejecución), `FactoryReservas`, `V`, fixture `.xmi` |
 | `pms-generator` | `GeneradorTrazabilidad` → `pms-docs/trazabilidad.md`; falla si OCL y Java divergen |
-| `pms-backend` | Spring Boot 3.5.3, Flyway V1–V9; salud, inventario, reservas/auth, operación S3 y API de Sprint 4 |
+| `pms-backend` | Spring Boot 3.5.3, Flyway V1–V11; salud, inventario, reservas/auth, operación S3, API de Sprint 4 y Sprint 5 |
 | `pms-frontend` | Angular 22 standalone: operación hotelera, perfil, roles/usuarios, bitácora y reportes; JWT y Playwright |
-| `pms-docs` | matriz generada de 56 invariantes |
+| `pms-docs` | matriz generada de 67 invariantes |
 | `docs/` | verificaciones de S0 y Fase C; ADR-001/002/003/004 |
 
 ## Decisiones vigentes
@@ -143,9 +152,12 @@ regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 
 - **Fase C parcial:** C-00–C-22 y el Bloque 6 están cerrados. Faltan C-23/C-24
   y el gate definitivo del Bloque 7.
+- **S5.1 cerrado:** modelo, contratos y V10 validados; instalación limpia,
+  actualización V9→V10 e IT focalizadas aprobadas sin omitidos contra
+  PostgreSQL 16.16 aislado en `55432`.
 - D0.1 cerró la desviación temporal de DEC-04: crear reservas exige una
   retención y la confirmación garantizada la consume o expira atómicamente.
-- La matriz generada contiene 56 invariantes; D0.2 no modificó Ecore/OCL.
+- La matriz generada contiene 67 invariantes.
 - HU-07 sigue parcial: el tape chart es de consulta y el movimiento mediante
   drag-and-drop permanece pendiente por decisión explícita de alcance.
 - HU-18 no incluye precios diferenciados por fecha. También quedan pendientes
@@ -188,9 +200,11 @@ misma habitación y fechas muestra un `409`. La UI incorpora confirmación,
 check-in/out, estancias, folio, cobros simulados, housekeeping y, en la ficha,
 perfil del huésped y bitácora de la reserva.
 
-Sprint 5 puede comenzar después del cierre de S4/M2, pero requiere autorización
-separada y no está iniciado ni planificado en este documento. C-23/C-24 y el
-gate definitivo de Fase C continúan pendientes.
+Sprint 5 avanzó hasta S5.3: S5.1 y S5.2 están cerrados y el frontend S5.3 está
+implementado con pruebas focalizadas. S5.4.1/S5.4.2 corrigieron integración y
+aprobaron gates focalizados; S5.4.3 cerró documentación. La aceptación integral
+sigue pendiente por Stripe/webhook, SMTP/Mailpit y Playwright S5, igual que
+C-23/C-24 y el gate definitivo de Fase C.
 
 ### Fase 0 — Fundaciones de aplicación (sin UI) ✅ terminada el 2026-11-18
 
@@ -441,6 +455,136 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 - Evidencia focalizada: backend 6/6, PostgreSQL 10/10 con 0 omitidos, modelo 5/5
   y Angular 19/19; build de producción 377.28 kB y Flyway V1–V9. En ese punto
   S4.3 aún permanecía pendiente.
+
+### S5.1 — modelo, contratos y persistencia — 2026-11-30
+
+- Denominaciones normativas conservadas: HU-02 reservas web, HU-19
+  restricciones, HU-23 pre-registro, HU-24 notificaciones y CU-19/RN-08
+  no-show.
+- El MDD evoluciona a 30 clases, 17 enumeraciones y 67 invariantes, sin ampliar
+  los 19 permisos. La suite completa del modelo pasó 35/35, sin omitidos.
+- `docs/contratos-sprint5-s51.md` separa `/api/publico`, credenciales por
+  propósito, Stripe Checkout de pruebas, TTL de diez minutos y compensaciones.
+  La moneda sigue siendo la configurada por la propiedad (`USD` en el seed).
+- V10 incorpora pagos/eventos idempotentes, operaciones durables, credenciales
+  con hash, pre-registro, outbox SMTP, cierre de salida y no-show tardío sin
+  cobro automático. V1–V9 no se modificaron.
+- El gate se ejecutó con JDK 23 contra PostgreSQL 16.16 aislado en
+  `127.0.0.1:55432`: `PagosPublicosNoShowIT` 3/3,
+  `ActualizacionV9V10IT` 1/1, `RetencionInventarioIT` 10/10,
+  `SinSolapamientoIT` 5/5 y `TarifasPreciosIT` 4/4; total 23/23, sin fallos,
+  errores ni omitidos.
+- Se verificaron instalación limpia V1–V10, actualización V9→V10 preservando el
+  centinela y la regresión RN-01 de 100 hilos.
+- El primer gate detectó una referencia inválida a `OLD.reserva_id` en el
+  trigger diferido de integridad no-show. Se corrigió V10 separando por tabla y
+  la repetición quedó verde. La matriz se regeneró con 67 invariantes.
+- **S5.1 cerrado.**
+
+### S5.2 — backend público e integraciones TEST — 2026-11-30
+
+- Implementados disponibilidad y reserva públicas con retención atómica,
+  credenciales separadas de JWT y tokens solo en `Authorization`; los endpoints
+  internos de habitaciones, disponibilidad y tablero requieren JWT.
+- Stripe Checkout opera exclusivamente en modo TEST. Solo el webhook firmado
+  confirma pagos; eventos repetidos o fuera de orden son idempotentes y los
+  pagos tardíos generan compensaciones durables sin reactivar la reserva.
+- Incorporados pre-registro, no-show manual/automático, outbox SMTP,
+  recordatorios 72/24 h, reintentos y límites antiabuso. Se mantienen 19
+  permisos y no se añadieron migraciones posteriores a V10.
+- Gate focalizado: backend 21/21; PostgreSQL 16.16 aislado en
+  `127.0.0.1:55432`, 47/47 IT, 0 fallos, 0 errores y 0 omitidas. Incluye
+  `S52BackendIT` 6/6 y regresiones de disponibilidad, retenciones, reservas y
+  pagos/no-show.
+- Stripe/webhook reales y SMTP/Mailpit reales no se validaron por ausencia de
+  credenciales y herramientas externas; el adaptador simulado no sustituye esa
+  validación.
+- Preferencia de entrega: informes finales breves, inferiores a 350 palabras.
+- **S5.2 cerrado.**
+
+### S5.3 — frontend público y operación asociada — 2026-11-30
+
+- Implementadas `/reservar` (búsqueda, alternativas, retención con cuenta
+  regresiva, huésped, consentimiento, resumen y pago alojado), `/pre-registro`
+  (token en fragmento, estados inválido/vencido/revocado) y `/pre-registros`
+  (bandeja con filtro y permiso `ESTANCIA_LEER`).
+- Los DTO y rutas se copiaron de los controladores reales. La credencial pública
+  viaja solo en `Authorization`; el interceptor no inyecta JWT ni cierra la
+  sesión administrativa ante un 401 de `/api/publico/**`.
+- La ficha administrativa añade no-show manual idempotente (`RESERVA_MODIFICAR`)
+  y acceso a pre-registros. El enlace de pre-registro se retira de la URL antes
+  de usarlo; las credenciales de pago/consulta se conservan en `sessionStorage`
+  únicamente para sobrevivir a la redirección de Checkout.
+- Tarifas incorpora `cierreSalidaDias` en alta, edición y listado, alineado con
+  `GuardarTarifaRequest`.
+- Pruebas focalizadas: 36/36 en la ejecución final (área pública y specs
+  afectadas); build de producción correcto (463.90 kB iniciales, bajo el umbral
+  de 500 kB).
+- Límites: el backend no expone por reserva estado de pago, pre-registro ni
+  notificaciones; no se inventaron endpoints. El consentimiento de la reserva
+  solo se exige en la interfaz porque `CrearReserva` no lo persiste. Stripe/SMTP
+  reales y la configuración de `PMS_STRIPE_URL_EXITO` hacia `/reservar` quedan
+  para S5.4.
+- No se ejecutaron Maven, PostgreSQL ni Playwright; no hubo cambios de backend,
+  migraciones, CI ni secretos. Todo permanece sin commit.
+
+### S5.4.1 — correcciones de integración — 2026-11-30
+
+- Consentimiento: `CrearReserva` exige `aceptaTratamientoDatos` y acepta
+  `aceptaComunicaciones` opcional; el servicio lo revalida, lo persiste en
+  `huesped` y lo incluye en la comprobación de reintentos idempotentes. Se
+  añadió `V11` solo para `acepta_comunicaciones`; V1–V10 no se tocaron.
+- Ficha administrativa: `ReservaDetalleDto` expone `estadoPago`,
+  `estadoPreRegistro` y `estadoNotificaciones` agregados. El servicio los
+  enmascara con `FOLIO_LEER`/`ESTANCIA_LEER` y nunca publica tokens, intentos ni
+  errores SMTP. Crear, modificar y confirmar usan la misma vista minimizada.
+- Angular: el formulario separa consentimiento obligatorio y comunicaciones
+  opcionales; tras un estado terminal se elimina la credencial de pago y la
+  clave de checkout conservando solo la consulta. La ficha muestra los estados
+  integrados y su contrato tipado.
+- Pruebas: backend 76/76 unitarias y 3/3 IT focalizadas (`ReservaIT`,
+  `S52BackendIT`, `ActualizacionV9V10IT`), 0 omitidas, contra PostgreSQL 16
+  aislado en `127.0.0.1:55432`. Frontend 30/30 en las specs afectadas y build de
+  466.13 kB.
+- Límites: Stripe y SMTP reales siguen sin validar por falta de credenciales y
+  herramientas. Sin commits ni cambios en CI, secretos o migraciones previas.
+
+### S5.4.2 — punto de control de aceptación integral — 2026-11-30
+
+- Gate independiente aprobado: modelo/MDD 16/16 y backend focalizado 20/20 IT,
+  sin omitidas, sobre PostgreSQL 16 aislado en `127.0.0.1:55432`. Incluye
+  instalación limpia V1–V11, actualización V9→V11 con datos, HU-02/HU-19/HU-23/
+  HU-24/RN-08 e RN-01 con 100 contendientes.
+- Corregidos tres conteos de migración obsoletos en IT (`V11`) y un bloqueador
+  de arranque: `PmsApplication` duplicaba el bean `Clock` ya provisto por
+  `RelojConfig`. La compilación focalizada quedó verde.
+- Chromium y Playwright 1.65.1 están instalados. Stripe CLI y Mailpit no están
+  disponibles y faltan las variables Stripe TEST; Stripe/webhook/SMTP reales y
+  Playwright S5 quedan pendientes. El usuario eligió configurar las herramientas
+  y reabrir OpenCode desde una sesión con variables de proceso, sin compartir
+  secretos. **S5.4.2 aún no está aceptado.**
+
+### S5.4.3 — cierre documental parcial — 2026-11-30
+
+- Actualizados README, AGENTS, changelog, contratos REST y matriz de aceptación
+  de HU-02, HU-19, HU-23, HU-24 y CU-19/RN-08.
+- Documentadas las variables exactas y la instalación, ejecución y reanudación
+  de Stripe TEST/Stripe CLI/Mailpit sin almacenar secretos.
+- Comprobación estática: Ecore declara 30 clases, 17 enums y 5 tipos; OCL y
+  `CatalogoInvariantes` mantienen 67 invariantes; existen migraciones V1–V11.
+  No se modificó ninguno de esos artefactos en S5.4.3.
+- No se modificó `GeneradorTrazabilidad.java` en S5.4.3: la fuente ya recogía
+  S5.1/S5.2 y V11 no introduce invariantes MDD; el estado de aceptación externo
+  se mantiene en `docs/aceptacion-sprint5.md`.
+- El primer intento de regeneración falló porque el proceso usó Java 17 frente
+  a clases compiladas para Java 21 (`UnsupportedClassVersionError`, 65/61). Sin
+  instalar dependencias, se reanudó con el JDK 23 ya disponible:
+  `$env:JAVA_HOME='C:\Program Files\Java\jdk-23';
+  .\mvnw.cmd -pl pms-generator -am process-classes`. Terminó `BUILD SUCCESS` y
+  generó 67 invariantes. No se ejecutaron suites, servidores, base de datos,
+  dependencias, Playwright ni CI.
+- Stripe/webhook, SMTP/Mailpit y Playwright S5 permanecen **no ejecutados**.
+  Sprint 5 no queda aceptado integralmente y Fase C continúa abierta.
 
 ### Cierre S4.3 y aceptación de Sprint 4 — 2026-11-30
 

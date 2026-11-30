@@ -49,7 +49,7 @@ public class ReservaController {
             @Valid @RequestBody CrearReservaRequest solicitud,
             @AuthenticationPrincipal UsuarioAutenticado usuario) {
         UUID id = servicio.crear(solicitud, usuario);
-        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.obtener(id));
+        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.obtener(id, usuario));
     }
 
     @GetMapping
@@ -61,8 +61,9 @@ public class ReservaController {
     }
 
     @GetMapping("/{id}")
-    public ReservaDetalleDto obtener(@PathVariable("id") UUID id) {
-        return servicio.obtener(id);
+    public ReservaDetalleDto obtener(@PathVariable("id") UUID id,
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return servicio.obtener(id, usuario);
     }
 
     @PatchMapping("/{id}")

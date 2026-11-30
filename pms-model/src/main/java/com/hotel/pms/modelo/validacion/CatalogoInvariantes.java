@@ -69,6 +69,7 @@ public final class CatalogoInvariantes {
         inv("RN-04", "estanciaMinimaCumplida", CatalogoInvariantes::estanciaMinimaCumplida);
         inv("RN-04", "estanciaMaximaCumplida", CatalogoInvariantes::estanciaMaximaCumplida);
         inv("RN-04", "cierreDeLlegada", CatalogoInvariantes::cierreDeLlegada);
+        inv("RN-04", "cierreDeSalida", CatalogoInvariantes::cierreDeSalida);
         // ---------------------------------------------------------------- RN-05
         inv("RN-05", "flexible", (m, r) -> politicaFlexible(m, r, "flexible", "FLEXIBLE"));
         inv("RN-05", "moderada", CatalogoInvariantes::politicaModerada);
@@ -84,6 +85,7 @@ public final class CatalogoInvariantes {
         // ---------------------------------------------------------------- RN-08
         inv("RN-08", "noShowTrasHoraLimite", CatalogoInvariantes::noShowTrasHoraLimite);
         inv("RN-08", "noShowConCargo", CatalogoInvariantes::noShowConCargo);
+        inv("RN-08", "noShowOperacionIdempotente", CatalogoInvariantes::noShowOperacionIdempotente);
         // ---------------------------------------------------------------- RN-09
         inv("RN-09", "descuentoAprobado", CatalogoInvariantes::descuentoAprobado);
         inv("RN-09", "descuentoEnRango", CatalogoInvariantes::descuentoEnRango);
@@ -127,6 +129,16 @@ public final class CatalogoInvariantes {
         inv("CU-12", "pagoPositivo", CatalogoInvariantes::pagoPositivo);
         inv("RN-12", "pagoAuditado", CatalogoInvariantes::pagoAuditado);
         inv("CU-12", "operacionesIdUnicasPorTipo", CatalogoInvariantes::operacionesIdUnicasPorTipo);
+        // ---------------------------------------------------------------- S5.1
+        inv("HU-02", "transaccionPagoCoherente", CatalogoInvariantes::transaccionPagoCoherente);
+        inv("HU-02", "monedaPagoPropiedad", CatalogoInvariantes::monedaPagoPropiedad);
+        inv("HU-02", "eventoPagoUnico", CatalogoInvariantes::eventoPagoUnico);
+        inv("HU-02", "ultimoEventoPagoVigente", CatalogoInvariantes::ultimoEventoPagoVigente);
+        inv("HU-02/HU-05", "reembolsoTransaccionCoherente", CatalogoInvariantes::reembolsoTransaccionCoherente);
+        inv("HU-02", "operacionPagoDurable", CatalogoInvariantes::operacionPagoDurable);
+        inv("HU-23", "preRegistroSoloReservaConfirmada", CatalogoInvariantes::preRegistroSoloReservaConfirmada);
+        inv("HU-02/HU-23", "credencialPublicaSegura", CatalogoInvariantes::credencialPublicaSegura);
+        inv("HU-24", "outboxNotificacionDeduplicable", CatalogoInvariantes::outboxNotificacionDeduplicable);
     }
 
     // ======================================================================
@@ -360,6 +372,24 @@ public final class CatalogoInvariantes {
         }
     }
 
+    private static void cierreDeSalida(ModeloReservas m, Reporte r) {
+        for (EObject linea : m.de("ReservaHabitacion")) {
+            EObject tarifa = referencia(linea, "tarifa");
+            if (tarifa == null) {
+                continue;
+            }
+            LocalDate fin = fecha(tarifa, "vigenciaFin");
+            if (fin == null) {
+                continue;
+            }
+            LocalDate limite = fin.plusDays(1).minusDays(entero(tarifa, "cierreSalidaDias"));
+            if (fecha(linea, "fechaSalida").isAfter(limite)) {
+                r.agregar("RN-04", "cierreDeSalida", linea,
+                        "La salida " + fecha(linea, "fechaSalida") + " está cerrada (límite " + limite + ")");
+            }
+        }
+    }
+
     // ======================================================================
     // RN-05 — Políticas de cancelación
     // ======================================================================
@@ -445,9 +475,12 @@ public final class CatalogoInvariantes {
                 continue;
             }
             EObject garantia = referencia(reserva, "garantia");
-            if (garantia == null || !"SIN_GARANTIA".equals(enumNombre(garantia, "tipo"))) {
+            boolean sinGarantia = garantia != null && "SIN_GARANTIA".equals(enumNombre(garantia, "tipo"));
+            boolean retencionExpirada = referencias(reserva, "retenciones").stream()
+                    .anyMatch(ret -> "EXPIRADA".equals(enumNombre(ret, "estado")));
+            if (!sinGarantia && !retencionExpirada) {
                 r.agregar("RN-06", "expiradaSoloSinGarantia", reserva,
-                        "Solo una reserva sin garantía puede expirar");
+                        "Una reserva expirada exige garantía SIN_GARANTIA o una retención expirada por TTL");
             }
         }
     }
@@ -509,10 +542,13 @@ public final class CatalogoInvariantes {
             }
             LocalDateTime noShow = fechaHora(reserva, "fechaNoShow");
             LocalTime limite = hora(reserva, "horaLimiteLlegada");
-            if (noShow == null || limite == null || !noShow.toLocalDate().equals(fecha(reserva, "fechaEntrada"))
-                    || noShow.toLocalTime().isBefore(limite)) {
+            LocalDate entrada = fecha(reserva, "fechaEntrada");
+            boolean antesDelLimite = noShow == null || limite == null || entrada == null
+                    || noShow.toLocalDate().isBefore(entrada)
+                    || noShow.toLocalDate().equals(entrada) && noShow.toLocalTime().isBefore(limite);
+            if (antesDelLimite) {
                 r.agregar("RN-08", "noShowTrasHoraLimite", reserva,
-                        "El no-show debe registrarse el día de llegada y después de la hora límite");
+                        "El no-show debe registrarse desde la hora límite del día de llegada; puede procesarse después");
             }
         }
     }
@@ -522,11 +558,24 @@ public final class CatalogoInvariantes {
             if (!"NO_SHOW".equals(enumNombre(reserva, "estado"))) {
                 continue;
             }
-            BigDecimal esperado = cargoNoShow(reserva);
+            BigDecimal esperado = cargoNoShow(reserva).subtract(pagosNetosAprobados(reserva)).max(BigDecimal.ZERO);
             if (decimal(reserva, "cargoNoShow").compareTo(esperado) != 0) {
                 r.agregar("RN-08", "noShowConCargo", reserva,
                         "El cargo por no-show (" + decimal(reserva, "cargoNoShow") + ") no coincide con el calculado ("
                                 + esperado + ")");
+            }
+        }
+    }
+
+    private static void noShowOperacionIdempotente(ModeloReservas m, Reporte r) {
+        Set<java.util.UUID> operaciones = new LinkedHashSet<>();
+        for (EObject reserva : m.de("Reserva")) {
+            if ("NO_SHOW".equals(enumNombre(reserva, "estado"))
+                    && (uuid(reserva, "operacionNoShowId") == null
+                            || !operaciones.add(uuid(reserva, "operacionNoShowId"))
+                            || enumNombre(reserva, "origenNoShow") == null)) {
+                r.agregar("RN-08", "noShowOperacionIdempotente", reserva,
+                        "El no-show manual o automático exige origen e identificador idempotente");
             }
         }
     }
@@ -1046,6 +1095,183 @@ public final class CatalogoInvariantes {
     }
 
     // ======================================================================
+    // S5.1 — Pago público, pre-registro y notificaciones
+    // ======================================================================
+    private static void transaccionPagoCoherente(ModeloReservas m, Reporte r) {
+        Set<String> identidades = new LinkedHashSet<>();
+        for (EObject transaccion : m.de("TransaccionPago")) {
+            LocalDateTime creada = fechaHora(transaccion, "creadaEn");
+            LocalDateTime actualizada = fechaHora(transaccion, "actualizadaEn");
+            String operacion = texto(transaccion, "operacionIdempotente");
+            String identidad = texto(transaccion, "identidadIdempotente");
+            String clave = identidad + "\u0000" + operacion;
+            boolean pendiente = "PENDIENTE".equals(enumNombre(transaccion, "estado"));
+            boolean coherente = decimal(transaccion, "importe").signum() > 0
+                    && !vacio(texto(transaccion, "proveedor"))
+                    && !vacio(operacion) && !vacio(identidad)
+                    && hashSha256Valido(texto(transaccion, "payloadHash"))
+                    && identidades.add(clave)
+                    && (pendiente || !vacio(texto(transaccion, "referenciaCheckout")))
+                    && creada != null && actualizada != null && !actualizada.isBefore(creada);
+            if (!coherente) {
+                r.agregar("HU-02", "transaccionPagoCoherente", transaccion,
+                        "La transacción exige identidad idempotente, hash, cronología y referencia al salir de PENDIENTE");
+            }
+        }
+    }
+
+    private static void monedaPagoPropiedad(ModeloReservas m, Reporte r) {
+        for (EObject transaccion : m.de("TransaccionPago")) {
+            EObject reserva = referencia(transaccion, "reserva");
+            EObject propiedad = reserva == null ? null : referencia(reserva, "propiedad");
+            if (propiedad == null || !java.util.Objects.equals(
+                    texto(transaccion, "moneda"), texto(propiedad, "moneda"))) {
+                r.agregar("HU-02", "monedaPagoPropiedad", transaccion,
+                        "La moneda de la transacción debe coincidir con la moneda de la propiedad");
+            }
+        }
+    }
+
+    private static void eventoPagoUnico(ModeloReservas m, Reporte r) {
+        Set<String> vistos = new LinkedHashSet<>();
+        Set<EObject> visitados = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (EObject evento : m.de("EventoPago")) {
+            // Un EventoPago contenido puede ser alcanzable tanto desde la raíz
+            // dinámica como desde TransaccionPago; no debe contarse contra sí mismo.
+            if (!visitados.add(evento)) {
+                continue;
+            }
+            String proveedorId = texto(evento, "eventoProveedorId");
+            LocalDateTime ocurrido = fechaHora(evento, "ocurridoEn");
+            LocalDateTime recibido = fechaHora(evento, "recibidoEn");
+            if (vacio(proveedorId) || !vistos.add(proveedorId)
+                    || ocurrido == null || recibido == null || recibido.isBefore(ocurrido)) {
+                r.agregar("HU-02", "eventoPagoUnico", evento,
+                        "El evento de pago debe ser único y no puede recibirse antes de ocurrir");
+            }
+        }
+    }
+
+    private static void ultimoEventoPagoVigente(ModeloReservas m, Reporte r) {
+        for (EObject transaccion : m.de("TransaccionPago")) {
+            List<EObject> eventos = referencias(transaccion, "eventos");
+            if (eventos.isEmpty()) {
+                continue;
+            }
+            List<EObject> aplicados = eventos.stream().filter(e -> bool(e, "aplicado")).toList();
+            boolean coherente = aplicados.size() == 1;
+            if (coherente) {
+                EObject aplicado = aplicados.get(0);
+                LocalDateTime fechaAplicada = fechaHora(aplicado, "ocurridoEn");
+                coherente = fechaAplicada != null
+                        && java.util.Objects.equals(enumNombre(aplicado, "estadoComunicado"),
+                                enumNombre(transaccion, "estado"))
+                        && eventos.stream().allMatch(e -> {
+                            LocalDateTime ocurrido = fechaHora(e, "ocurridoEn");
+                            return ocurrido != null && !ocurrido.isAfter(fechaAplicada);
+                        });
+            }
+            if (!coherente) {
+                r.agregar("HU-02", "ultimoEventoPagoVigente", transaccion,
+                        "Solo el evento más reciente puede gobernar el estado de la transacción");
+            }
+        }
+    }
+
+    private static void reembolsoTransaccionCoherente(ModeloReservas m, Reporte r) {
+        for (EObject transaccion : m.de("TransaccionPago")) {
+            boolean esReembolso = "REEMBOLSADO".equals(enumNombre(transaccion, "estado"));
+            BigDecimal reembolsado = decimal(transaccion, "importeReembolsado");
+            boolean coherente = esReembolso
+                    ? reembolsado.compareTo(decimal(transaccion, "importe")) == 0
+                    : reembolsado.signum() == 0;
+            if (!coherente) {
+                r.agregar("HU-02/HU-05", "reembolsoTransaccionCoherente", transaccion,
+                        "REEMBOLSADO exige importeReembolsado igual al importe; los demás estados exigen cero");
+            }
+        }
+    }
+
+    private static void operacionPagoDurable(ModeloReservas m, Reporte r) {
+        Set<String> identidades = new LinkedHashSet<>();
+        for (EObject operacion : m.de("OperacionPago")) {
+            String tipo = enumNombre(operacion, "tipo");
+            String estado = enumNombre(operacion, "estado");
+            EObject propiedad = referencia(operacion, "propiedad");
+            EObject transaccion = referencia(operacion, "transaccion");
+            LocalDateTime creada = fechaHora(operacion, "creadaEn");
+            LocalDateTime proximo = fechaHora(operacion, "proximoIntentoEn");
+            LocalDateTime iniciada = fechaHora(operacion, "iniciadaEn");
+            LocalDateTime completada = fechaHora(operacion, "completadaEn");
+            String clave = texto(operacion, "claveIdempotencia");
+            String identidad = (propiedad == null ? "null" : id(propiedad)) + "\u0000" + tipo + "\u0000" + clave;
+            boolean exigeTransaccion = "EXPIRAR_CHECKOUT".equals(tipo) || "REEMBOLSAR".equals(tipo);
+            boolean coherente = propiedad != null && !vacio(clave)
+                    && hashSha256Valido(texto(operacion, "payloadHash"))
+                    && identidades.add(identidad)
+                    && entero(operacion, "intentos") >= 0
+                    && creada != null && proximo != null && !proximo.isBefore(creada)
+                    && (!exigeTransaccion || transaccion != null)
+                    && (!"EN_PROCESO".equals(estado) || iniciada != null)
+                    && ("COMPLETADA".equals(estado) ? completada != null : completada == null);
+            if (!coherente) {
+                r.agregar("HU-02", "operacionPagoDurable", operacion,
+                        "La operación durable exige identidad única, hash, reintentos, fechas y referencia conforme al tipo");
+            }
+        }
+    }
+
+    private static void preRegistroSoloReservaConfirmada(ModeloReservas m, Reporte r) {
+        for (EObject preRegistro : m.de("PreRegistro")) {
+            if (!"CONFIRMADA".equals(enumNombre(preRegistro, "estadoReservaAlCompletar"))
+                    || !bool(preRegistro, "aceptaTratamientoDatos")) {
+                r.agregar("HU-23", "preRegistroSoloReservaConfirmada", preRegistro,
+                        "El pre-registro solo se completa sobre una reserva confirmada y con aceptación de datos");
+            }
+        }
+    }
+
+    private static void credencialPublicaSegura(ModeloReservas m, Reporte r) {
+        for (EObject credencial : m.de("CredencialPublica")) {
+            LocalDateTime creada = fechaHora(credencial, "creadaEn");
+            LocalDateTime expira = fechaHora(credencial, "expiraEn");
+            LocalDateTime revocada = fechaHora(credencial, "revocadaEn");
+            EObject reserva = referencia(credencial, "reserva");
+            EObject retencion = referencia(credencial, "retencion");
+            boolean esSesion = "SESION_RESERVA".equals(enumNombre(credencial, "proposito"));
+            EObject reservaRetencion = retencion == null ? null : referencia(retencion, "reserva");
+            boolean coherente = !vacio(texto(credencial, "alcance"))
+                    && !vacio(texto(credencial, "tokenHash"))
+                    && creada != null && expira != null && expira.isAfter(creada)
+                    && (revocada == null || !revocada.isBefore(creada))
+                    && (esSesion ? retencion != null : reserva != null)
+                    && (reserva == null || retencion == null
+                            || reservaRetencion == null || reservaRetencion == reserva);
+            if (!coherente) {
+                r.agregar("HU-02/HU-23", "credencialPublicaSegura", credencial,
+                        "La credencial exige hash, alcance, expiración y revocación coherentes");
+            }
+        }
+    }
+
+    private static void outboxNotificacionDeduplicable(ModeloReservas m, Reporte r) {
+        Set<String> vistas = new LinkedHashSet<>();
+        for (EObject notificacion : m.de("Notificacion")) {
+            String clave = texto(notificacion, "claveDedupe");
+            LocalDateTime creada = fechaHora(notificacion, "creadaEn");
+            LocalDateTime disponible = fechaHora(notificacion, "disponibleEn");
+            LocalDateTime enviada = fechaHora(notificacion, "enviadaEn");
+            boolean coherente = !vacio(clave) && vistas.add(clave) && entero(notificacion, "intentos") >= 0
+                    && creada != null && disponible != null && !disponible.isBefore(creada)
+                    && (enviada == null || !enviada.isBefore(creada));
+            if (!coherente) {
+                r.agregar("HU-24", "outboxNotificacionDeduplicable", notificacion,
+                        "La notificación outbox exige clave única y cronología reintentable");
+            }
+        }
+    }
+
+    // ======================================================================
     // Utilidades
     // ======================================================================
     private static boolean autorizacionCompleta(EObject estancia, String autorizada,
@@ -1169,6 +1395,18 @@ public final class CatalogoInvariantes {
         }
         return decimal(reserva, "total").multiply(decimal(politica, "cargoPorcentaje"))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal pagosNetosAprobados(EObject reserva) {
+        return referencias(reserva, "transaccionesPago").stream()
+                .filter(t -> "APROBADO".equals(enumNombre(t, "estado"))
+                        || "REEMBOLSADO".equals(enumNombre(t, "estado")))
+                .map(t -> decimal(t, "importe").subtract(decimal(t, "importeReembolsado")))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static boolean hashSha256Valido(String valor) {
+        return valor != null && valor.matches("[0-9a-f]{64}");
     }
 
     private static BigDecimal totalEsperado(EObject reserva) {

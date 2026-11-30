@@ -67,6 +67,7 @@ export class TarifasComponent implements OnInit {
     estanciaMinima: [1, [Validators.required, Validators.min(1)]],
     estanciaMaxima: [0, [Validators.required, Validators.min(0)]],
     cierreLlegadaDias: [0, [Validators.required, Validators.min(0), Validators.max(3650)]],
+    cierreSalidaDias: [0, [Validators.required, Validators.min(0), Validators.max(3650)]],
     montoPorNoche: [0, [Validators.required, Validators.min(0.01)]],
     impuestoPorcentaje: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
   }, { validators: coherenciaTarifa });
@@ -106,6 +107,7 @@ export class TarifasComponent implements OnInit {
       estanciaMinima: 1,
       estanciaMaxima: 0,
       cierreLlegadaDias: 0,
+      cierreSalidaDias: 0,
       montoPorNoche: 0,
       impuestoPorcentaje: 0,
     });
@@ -130,6 +132,7 @@ export class TarifasComponent implements OnInit {
           estanciaMinima: actual.estanciaMinima,
           estanciaMaxima: actual.estanciaMaxima,
           cierreLlegadaDias: actual.cierreLlegadaDias,
+          cierreSalidaDias: actual.cierreSalidaDias,
           montoPorNoche: actual.montoPorNoche,
           impuestoPorcentaje: actual.impuestoPorcentaje,
         });
@@ -156,6 +159,7 @@ export class TarifasComponent implements OnInit {
       estanciaMinima: Number(valor.estanciaMinima),
       estanciaMaxima: Number(valor.estanciaMaxima),
       cierreLlegadaDias: Number(valor.cierreLlegadaDias),
+      cierreSalidaDias: Number(valor.cierreSalidaDias),
       montoPorNoche: Number(valor.montoPorNoche),
       impuestoPorcentaje: Number(valor.impuestoPorcentaje),
     };

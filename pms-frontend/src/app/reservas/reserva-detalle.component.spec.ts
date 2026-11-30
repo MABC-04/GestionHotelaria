@@ -29,7 +29,14 @@ describe('ReservaDetalleComponent', () => {
 
   afterEach(() => http.verify());
 
-  function responderReserva(estado: string): void {
+  function responderReserva(
+    estado: string,
+    integracion: {
+      estadoPago?: string | null;
+      estadoPreRegistro?: string | null;
+      estadoNotificaciones?: string | null;
+    } = {},
+  ): void {
     http.expectOne('/api/reservas/reserva-1').flush({
       id: 'reserva-1',
       codigoConfirmacion: 'ABC12345',
@@ -48,6 +55,7 @@ describe('ReservaDetalleComponent', () => {
       cargoCancelacion: 0,
       motivoCancelacion: null,
       lineas: [],
+      ...integracion,
     });
   }
 
@@ -230,6 +238,41 @@ describe('ReservaDetalleComponent', () => {
       .toContain('No tienes permiso para realizar esta acción.');
   });
 
+  it('registra no-show manual con idempotencia y muestra el cargo resultante', () => {
+    permisos('RESERVA_MODIFICAR');
+    const fixture = TestBed.createComponent(ReservaDetalleComponent);
+    fixture.detectChanges();
+    responderComplementos();
+    responderReserva('CONFIRMADA');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Registrar no-show');
+
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fixture.componentInstance.registrarNoShow();
+    fixture.componentInstance.registrarNoShow();
+
+    const peticion = http.expectOne('/api/reservas/reserva-1/no-show');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.headers.get('Idempotency-Key')).toBeTruthy();
+    confirmar.mockRestore();
+
+    peticion.flush({
+      reservaId: 'reserva-1',
+      estado: 'NO_SHOW',
+      modalidad: 'MANUAL',
+      fechaOperativa: '2026-11-20',
+      cargoSegunPolitica: 116,
+      cargoPendiente: 116,
+      registradoEn: '2026-11-20T23:00:00Z',
+    });
+    responderReserva('NO_SHOW');
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('No-show MANUAL');
+    expect(texto).toContain('116.00');
+  });
+
   it('muestra el perfil del huésped y la bitácora de la reserva', () => {
     const fixture = TestBed.createComponent(ReservaDetalleComponent);
     fixture.detectChanges();
@@ -245,6 +288,24 @@ describe('ReservaDetalleComponent', () => {
     expect(texto).toContain('Bitácora de la reserva');
     expect(texto).toContain('CONFIRMAR');
     expect(texto).toContain('gerente');
+  });
+
+  it('muestra los estados de pago, pre-registro y notificaciones del servidor', () => {
+    const fixture = TestBed.createComponent(ReservaDetalleComponent);
+    fixture.detectChanges();
+    responderComplementos();
+    responderReserva('CONFIRMADA', {
+      estadoPago: 'APROBADO',
+      estadoPreRegistro: 'COMPLETADO',
+      estadoNotificaciones: 'ENVIADA',
+    });
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Integración operativa');
+    expect(texto).toContain('Aprobado');
+    expect(texto).toContain('Completado');
+    expect(texto).toContain('Enviada');
   });
 
   it('edita notas y preferencias con el contrato del perfil', () => {

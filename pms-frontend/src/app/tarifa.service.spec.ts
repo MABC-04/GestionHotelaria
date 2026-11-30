@@ -55,6 +55,7 @@ describe('TarifaService D0.2', () => {
       estanciaMinima: 1,
       estanciaMaxima: 0,
       cierreLlegadaDias: 0,
+      cierreSalidaDias: 0,
       montoPorNoche: 125.5,
       impuestoPorcentaje: 16,
     };
