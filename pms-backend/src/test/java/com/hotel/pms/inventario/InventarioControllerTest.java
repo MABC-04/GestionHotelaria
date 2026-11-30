@@ -15,6 +15,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+
+import com.hotel.pms.comun.RelojConfig;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,6 +27,7 @@ import com.hotel.pms.seguridad.JwtService;
 import com.hotel.pms.seguridad.UsuarioDetailsService;
 
 @WebMvcTest(InventarioController.class)
+@Import(RelojConfig.class)
 @WithMockUser
 class InventarioControllerTest {
 

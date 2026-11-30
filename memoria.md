@@ -1,16 +1,15 @@
 # Memoria del proyecto — estado actual
 
 - **Fecha de cierre documental:** 2026-11-30
-- **Estado documental:** Sprint 4 aceptado; Sprint 5 parcial tras S5.4.3, no
-  aceptado integralmente
+- **Estado documental:** Fase C completa (Bloque 7 cerrado el 2026-11-30);
+  Sprint 4 aceptado; Sprint 5 parcial tras S5.4.3, no aceptado integralmente
 - **Alcance:** entrega 1 (Sprints 0–2), fases 0/A/B, **Bloques 1–6 de Fase C
   (C-00–C-22)**, bloques D0.1/D0.2 y Sprint 4 (perfil, usuarios/roles,
   bitácora y reportes), más S5.1–S5.3 y correcciones S5.4.1/S5.4.2
 - **Hito M1:** *el sistema nunca vende dos veces la misma habitación* — garantizado
   por PostgreSQL y demostrado con 100 hilos.
-- **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A y B y los
-  Bloques 1–6 y C-00–C-22 están terminados. Siguen C-23/C-24 y el gate
-  definitivo del Bloque 7.
+- **Roadmap:** ver «Siguientes fases del desarrollo»; fases 0, A, B y C
+  (C-00–C-24, Bloques 1–7) terminadas. Sigue la aceptación integral de Sprint 5.
 
 ## En una frase
 
@@ -28,7 +27,9 @@ reserva y pago, el pre-registro y la operación administrativa disponible. Sus
 gates focalizados están verdes. S5.4.3 consolida contratos, aceptación y
 operación portable; Stripe/webhook, SMTP/Mailpit y Playwright S5 siguen sin
 ejecutarse, por lo que Sprint 5 no se acepta integralmente.
-Fase C **no está completa** hasta C-23/C-24 y el gate definitivo del Bloque 7.
+Fase C quedó **completa** el 2026-11-30 tras cerrar C-23/C-24 y el gate del
+Bloque 7 con corrida nueva: 35/35 de modelo, 76/76 unitarios, 101/101 IT sin
+omitidos, 97/97 Angular, build de 466.14 kB y Playwright 4/4 + 1/1.
 
 ## Qué está terminado y con qué evidencia
 
@@ -72,10 +73,17 @@ Fase C **no está completa** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 | C-18–C-20: aceptación y HU-15 | ✅ Bloque 5 | spec de estancia 4/4; Playwright Chromium 1/1; actualización <5 s |
 | C-21: cierre documental | ✅ Bloque 6 | `docs/verificacion-fase-c-bloque6.md` |
 | C-22: trazabilidad | ✅ Bloque 6 | cierre histórico; matriz vigente de 67 invariantes |
+| C-23/C-24: validación y cierre del Bloque 7 | ✅ 2026-11-30 | `docs/verificacion-fase-c-bloque7.md`; gate nuevo 35/35 + 76/76 + 101/101, 0 omitidos |
 | S4: HU-09/HU-26/HU-27/HU-30 | ✅ aceptado | S4.1, S4.2 y S4.3; `docs/aceptacion-sprint4.md` |
 | Rediseño frontend claro premium + componentes `ui/` compartidos | ✅ sin UI C | 8 archivos/12 tests; build producción 303.33 kB |
 | Matriz de trazabilidad generada (67 invariantes) | ✅ S5.1 | generada desde `GeneradorTrazabilidad.java`; incorpora HU-02/HU-19/HU-23/HU-24 y CU-19/RN-08 |
 | CI (PostgreSQL 16, matriz, Angular y gate de Failsafe) | ✅ escrito | `.github/workflows/ci.yml`; el gate exige reportes, total IT > 0 y `skipped = 0` |
+
+Evidencia nueva del Bloque 7 (2026-11-30): reactor `BUILD SUCCESS`, modelo 35/35,
+backend 76/76, IT 101/101 (`skipped=0`) sobre PostgreSQL 16.16 aislado en
+`55432`, Angular 97/97, build 466.14 kB, Playwright `sprint4.spec.ts` 4/4 y
+`flujo-hotel.spec.ts` 1/1. V1–V11 aplicadas desde cero y matriz regenerada sin
+cambios (67 invariantes).
 
 Evidencia histórica consolidada del 2026-11-29, no reejecutada en C-21/C-22:
 reactor `BUILD SUCCESS`, modelo 21/21, backend unitario 17/17 e IT 50/50
@@ -150,8 +158,8 @@ regeneran la matriz. El gate definitivo corresponde al Bloque 7.
 
 ## Deuda y brechas conocidas
 
-- **Fase C parcial:** C-00–C-22 y el Bloque 6 están cerrados. Faltan C-23/C-24
-  y el gate definitivo del Bloque 7.
+- **Fase C completa:** C-00–C-24 y los Bloques 1–7 están cerrados con evidencia
+  nueva del 2026-11-30. No queda gate pendiente de Fase C.
 - **S5.1 cerrado:** modelo, contratos y V10 validados; instalación limpia,
   actualización V9→V10 e IT focalizadas aprobadas sin omitidos contra
   PostgreSQL 16.16 aislado en `55432`.
@@ -203,8 +211,8 @@ perfil del huésped y bitácora de la reserva.
 Sprint 5 avanzó hasta S5.3: S5.1 y S5.2 están cerrados y el frontend S5.3 está
 implementado con pruebas focalizadas. S5.4.1/S5.4.2 corrigieron integración y
 aprobaron gates focalizados; S5.4.3 cerró documentación. La aceptación integral
-sigue pendiente por Stripe/webhook, SMTP/Mailpit y Playwright S5, igual que
-C-23/C-24 y el gate definitivo de Fase C.
+sigue pendiente por Stripe/webhook, SMTP/Mailpit y Playwright S5. Fase C, en
+cambio, quedó completa con el cierre del Bloque 7 el 2026-11-30.
 
 ### Fase 0 — Fundaciones de aplicación (sin UI) ✅ terminada el 2026-11-18
 
@@ -369,12 +377,15 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 - **C-22:** en su cierre histórico se regeneró una matriz de 53 invariantes de
   forma determinista; tras D0.1 el catálogo y la matriz vigentes tienen 56.
 
-### Fase C — Bloque 7 (C-23/C-24) pendiente
+### Fase C — Bloque 7 (C-23/C-24) ✅ terminado el 2026-11-30
 
-- Ejecutar y evaluar el gate definitivo sin reutilizar las cifras históricas
-  como si fueran una corrida nueva.
-- No declarar Fase C completa antes de ese cierre.
-- La facturación fiscal y las integraciones externas permanecen fuera.
+- Gate definitivo ejecutado con corrida nueva sobre PostgreSQL 16.16 aislado en
+  `55432`: 35/35 modelo, 76/76 backend, 101/101 IT (`Skipped: 0`), 97/97 Angular,
+  build 466.14 kB y Playwright 4/4 + 1/1. `BUILD SUCCESS`.
+- C-23 validó el ciclo reserva → confirmación → check-in → folio/cargo/pago →
+  check-out → housekeeping con habitación `INSPECCIONADA` observada en recepción.
+- C-24 cerró documentación y regeneró una matriz de 67 invariantes sin cambios.
+- La facturación fiscal y las integraciones externas permanecen fuera de alcance.
 
 ### Fase D — S6/S7: operación
 
@@ -424,6 +435,21 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 
 
 ## Bitácora de cierres
+
+### Cierre del Bloque 7 (C-23/C-24) — 2026-11-30
+
+- Cerrados C-23/C-24 y la Fase C completa sobre una corrida nueva, sin reutilizar
+  las cifras históricas. Gate: modelo 35/35, backend 76/76, IT 101/101 con
+  `Skipped: 0`, Angular 97/97, build 466.14 kB y Playwright 4/4 + 1/1.
+- Se corrigió una regresión que bloqueaba el gate: diez `@WebMvcTest` fallaban por
+  falta del bean `Clock` (`LimiteAbusoPublicoFilter` vs `RelojConfig`); se importó
+  `RelojConfig` en esos cortes.
+- `AdministracionUsuariosIT` recuperó el actor gerente `seed` antes de cada test
+  para evitar que la carrera del último administrador contaminara los siguientes.
+- El E2E requirió cargar `e2e/fixtures/sprint4.sql` en la base aislada, instalar
+  Chromium 1255 y aportar el motivo de salida tardía después de las 12:00.
+- Regenerada la matriz de 67 invariantes sin cambios; `docs/verificacion-fase-c-bloque7.md`
+  recoge la evidencia. Sprint 5 sigue parcial y fuera de este cierre.
 
 ### Cierre S4.1 — 2026-11-29
 

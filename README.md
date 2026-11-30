@@ -34,13 +34,13 @@ perfil e historial real, usuarios/roles, bitácora y métricas. Sprint 5 incorpo
 reserva pública, pago Stripe TEST, pre-registro, notificaciones y no-show, pero
 su aceptación integral sigue abierta: Stripe/webhook, SMTP/Mailpit y Playwright
 S5 no fueron ejecutados. La matriz conserva 67 invariantes y el catálogo 19
-permisos. C-00–C-22 y el Bloque 6 están
-cerrados; **Fase C no está completa** antes de C-23/C-24 y el gate definitivo
-del Bloque 7.
+permisos. C-00–C-24 y los Bloques 1–7 están cerrados; **Fase C quedó completa**
+el 2026-11-30 con el gate definitivo del Bloque 7.
 
 El detalle de S0 está en [`docs/verificacion-s0.md`](docs/verificacion-s0.md);
 la consolidación documental más reciente está en
-[`docs/verificacion-fase-c-bloque6.md`](docs/verificacion-fase-c-bloque6.md);
+[`docs/verificacion-fase-c-bloque7.md`](docs/verificacion-fase-c-bloque7.md)
+(cierre de Fase C) y [`docs/verificacion-fase-c-bloque6.md`](docs/verificacion-fase-c-bloque6.md);
 la aceptación y el contrato de Sprint 4 están en
 [`docs/aceptacion-sprint4.md`](docs/aceptacion-sprint4.md) y
 [`docs/api-sprint4.md`](docs/api-sprint4.md). Los contratos y el estado de
@@ -329,7 +329,7 @@ regresión separada `flujo-hotel` 1/1. M2 queda aprobado por el flujo operativo
 de S3 + S4.
 
 **Pendiente:** aceptación integral de Sprint 5 (Stripe TEST/webhook, SMTP/Mailpit
-y Playwright S5), Bloque 7 (C-23/C-24) y su gate definitivo; HU-07 drag-and-drop;
+y Playwright S5); HU-07 drag-and-drop;
 HU-18 precios diferenciados por fecha; HU-10/HU-22/HU-25; facturación fiscal;
 historial de fuera de servicio; OTA, bloqueos y grupos/cupos. Los cobros de folio
 siguen simulados, Stripe está limitado a TEST y el comprobante no tiene validez

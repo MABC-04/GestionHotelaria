@@ -86,6 +86,7 @@ test('flujo hotelero completo y actualización de recepción por housekeeping', 
   await expect(page.getByText('Pago registrado.', { exact: true })).toBeVisible();
   await expect.poll(() => leerSaldo(page)).toBe(0);
 
+  await page.getByLabel('Motivo de salida tardía (opcional)').fill('Salida tardía autorizada para aceptación E2E');
   await page.getByRole('button', { name: 'Registrar check-out' }).click();
   await expect(page.getByText('Check-out registrado.', { exact: true })).toBeVisible();
   await expect(tarjeta(page, 'Reserva')).toContainText('FINALIZADA');

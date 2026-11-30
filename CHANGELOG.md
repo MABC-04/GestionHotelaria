@@ -3,6 +3,25 @@
 Todas las fechas están en ISO 8601. El proyecto sigue un versionado
 `MAJOR.MINOR.PATCH` con hitos por entrega.
 
+## [Sin publicar] — 2026-11-30 — Fase C completada (Bloque 7)
+
+### Corregido
+
+- Diez clases `@WebMvcTest` fallaban por falta del bean `Clock` al incluir
+  `LimiteAbusoPublicoFilter` sin `RelojConfig`; se importó la configuración en
+  los cortes y el backend unitario quedó en 76/76.
+- `AdministracionUsuariosIT` restaura al gerente `seed` antes de cada caso para
+  que la carrera del último administrador no afecte a los tests posteriores.
+
+### Verificado
+
+- Gate nuevo del Bloque 7 sobre PostgreSQL 16.16 aislado en `55432`: modelo
+  35/35, backend 76/76, IT 101/101 con `Skipped: 0`, Angular 97/97, build
+  466.14 kB, Playwright `sprint4.spec.ts` 4/4 y `flujo-hotel.spec.ts` 1/1.
+- C-23 validó el ciclo operativo completo; C-24 cerró documentación y registró
+  la evidencia en `docs/verificacion-fase-c-bloque7.md`. La matriz sigue en 67
+  invariantes. Sprint 5 continúa parcial y fuera de este cierre.
+
 ## [Sin publicar] — 2026-11-30 — Sprint 5 parcial sobre V1–V11
 
 ### Añadido

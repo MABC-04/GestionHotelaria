@@ -8,7 +8,9 @@ housekeeping, perfil, usuarios/roles, bitácora y reportes. S5.1–S5.3 y las
 correcciones S5.4.1/S5.4.2 están implementadas con gates focalizados; Sprint 5
 no está aceptado integralmente porque Stripe/webhook, SMTP/Mailpit y Playwright
 S5 siguen sin ejecución aprobada.
-**Fase C sigue abierta** hasta C-23/C-24 y el gate definitivo del Bloque 7.
+**Fase C completa** desde el 2026-11-30: C-23/C-24 y el gate del Bloque 7 están
+cerrados con corrida nueva (35/35, 76/76, 101/101 IT sin omitidos, 97/97 Angular
+y Playwright 4/4 + 1/1); el detalle está en `docs/verificacion-fase-c-bloque7.md`.
 
 Documento rector: `pms-reservas-plan-build.md` (§3 modelo, §4 invariantes, §6
 sprints). Requisitos de origen: `analisis_sistema_reservas_hotel.md`. Los

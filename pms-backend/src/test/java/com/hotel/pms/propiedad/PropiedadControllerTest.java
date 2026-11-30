@@ -16,6 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+
+import com.hotel.pms.comun.RelojConfig;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -30,6 +33,7 @@ import com.hotel.pms.seguridad.UsuarioDetailsService;
  * {@code HH:mm} y fechas ISO. El SQL se comprueba aparte en {@link PropiedadIT}.
  */
 @WebMvcTest(PropiedadController.class)
+@Import(RelojConfig.class)
 @WithMockUser
 class PropiedadControllerTest {
 

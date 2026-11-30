@@ -16,6 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+
+import com.hotel.pms.comun.RelojConfig;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -29,6 +32,7 @@ import com.hotel.pms.seguridad.UsuarioDetailsService;
 
 /** Contrato HTTP de roles, usuarios y permisos (HU-26). */
 @WebMvcTest({RolController.class, PermisosController.class})
+@Import(RelojConfig.class)
 @WithMockUser(authorities = "USUARIO_ADMINISTRAR")
 class RolControllerTest {
 

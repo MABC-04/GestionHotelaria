@@ -25,10 +25,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hotel.pms.comun.RelojConfig;
+
 @WebMvcTest(controllers = SecurityConfigTest.ControladorRutas.class,
         properties = "pms.jwt.secreto=clave-de-prueba-con-al-menos-32-caracteres-seguros")
 @Import({ SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class,
-        SecurityConfigTest.ControladorRutas.class })
+        RelojConfig.class, SecurityConfigTest.ControladorRutas.class })
 @DisplayName("Autorización HTTP real de S4.1")
 class SecurityConfigTest {
 

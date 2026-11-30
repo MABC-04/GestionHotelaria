@@ -20,6 +20,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
@@ -109,6 +110,15 @@ class AdministracionUsuariosIT {
         } catch (SQLException e) {
             System.err.println("No se pudo limpiar " + esquema + ": " + e.getMessage());
         }
+    }
+
+    /** La carrera del último administrador puede desactivar al gerente seed. */
+    @BeforeEach
+    void restaurarActorAdministrador() {
+        jdbc.sql("UPDATE usuario SET activo = true, rol_id = :rol WHERE id = :id")
+                .param("rol", ROL_GERENTE)
+                .param("id", GERENTE)
+                .update();
     }
 
     @Test

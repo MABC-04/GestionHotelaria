@@ -14,6 +14,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+
+import com.hotel.pms.comun.RelojConfig;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,6 +27,7 @@ import com.hotel.pms.seguridad.UsuarioDetailsService;
 
 /** Contrato HTTP del perfil de huésped (HU-09). */
 @WebMvcTest(HuespedController.class)
+@Import(RelojConfig.class)
 @WithMockUser(authorities = "ESTANCIA_LEER")
 class HuespedControllerTest {
 

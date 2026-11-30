@@ -4,8 +4,8 @@
 - **Estado:** aceptado
 - **Must:** HU-09, HU-26, HU-27 y HU-30 cumplidas
 - **Hito:** M2 aprobado por el flujo operativo combinado de S3 + S4
-- **Fase C:** abierta; C-23/C-24 y el gate definitivo del Bloque 7 siguen
-  pendientes
+- **Fase C:** completada el 2026-11-30; C-23/C-24 y el gate del Bloque 7 cerrados
+  con corrida nueva (ver `docs/verificacion-fase-c-bloque7.md`)
 
 Este documento consolida únicamente evidencia aprobada por QA. Los conteos de
 S4.1, S4.2 y S4.3 corresponden a ejecuciones focalizadas distintas; no se suman
@@ -62,7 +62,8 @@ semántica menor, no un bloqueo funcional.
 
 ## Brechas que permanecen abiertas
 
-- C-23/C-24 y gate definitivo del Bloque 7; Fase C no está completa.
+- Ninguna brecha de Fase C: C-23/C-24 y el Bloque 7 quedaron cerrados el
+  2026-11-30.
 - HU-07: movimiento drag-and-drop.
 - HU-18: precios diferenciados por fecha.
 - HU-10, HU-22 y HU-25.
