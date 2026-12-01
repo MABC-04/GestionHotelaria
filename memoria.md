@@ -558,11 +558,20 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
 - Corregidos tres conteos de migración obsoletos en IT (`V11`) y un bloqueador
   de arranque: `PmsApplication` duplicaba el bean `Clock` ya provisto por
   `RelojConfig`. La compilación focalizada quedó verde.
-- Chromium y Playwright 1.65.1 están instalados. Stripe CLI y Mailpit no están
-  disponibles y faltan las variables Stripe TEST; Stripe/webhook/SMTP reales y
-  Playwright S5 quedan pendientes. El usuario eligió configurar las herramientas
-  y reabrir OpenCode desde una sesión con variables de proceso, sin compartir
-  secretos. **S5.4.2 aún no está aceptado.**
+- La reanudación cargó 15 variables no vacías desde el almacén DPAPI local; las
+  dos credenciales SMTP vacías son intencionales. PostgreSQL 16.16 operó en
+  `127.0.0.1:5434/pms`, Stripe CLI reenvió al webhook y Mailpit atendió
+  `1025/8025`, sin imprimir secretos.
+- Aceptación externa aprobada: se creó una Checkout Session alojada real en
+  Stripe TEST, se pagó con tarjeta de prueba, el webhook firmado confirmó la
+  reserva y PostgreSQL registró un evento `APLICADO`. El outbox dejó tres
+  notificaciones `ENVIADA` y Mailpit recibió correo para el huésped.
+- El smoke descubrió y corrigió dos defectos del endpoint público: nombres
+  explícitos en `@RequestParam` sin `-parameters` y `CAST(... AS text)` para el
+  filtro opcional nulo de `JdbcClient`. No se repitieron suites ya aprobadas.
+- La aceptación Playwright de la UI S5 no se ejecutó en esta reanudación.
+  **S5.4.2 conserva aceptación parcial y Sprint 5 aún no está aceptado
+  integralmente.**
 
 ### S5.4.3 — cierre documental parcial — 2026-11-30
 
@@ -583,7 +592,8 @@ de Fase C y Playwright. El Bloque 2 posterior cerró C-03–C-07, no el resto.
   .\mvnw.cmd -pl pms-generator -am process-classes`. Terminó `BUILD SUCCESS` y
   generó 67 invariantes. No se ejecutaron suites, servidores, base de datos,
   dependencias, Playwright ni CI.
-- Stripe/webhook, SMTP/Mailpit y Playwright S5 permanecen **no ejecutados**.
+- La evidencia posterior de reanudación de S5.4.2 aprobó Stripe TEST real,
+  webhook firmado y SMTP/Mailpit. Playwright S5 permanece **no ejecutado**;
   Sprint 5 no queda aceptado integralmente y Fase C continúa abierta.
 
 ### Cierre S4.3 y aceptación de Sprint 4 — 2026-11-30

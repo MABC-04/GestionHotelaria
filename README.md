@@ -31,9 +31,10 @@ confirmación, RN-05/RN-06, check-in, estancia, folio, cargos/pagos simulados,
 check-out con comprobante interno no fiscal y housekeeping; frontend Angular y
 aceptación Playwright en Chromium. Sprint 4 acepta HU-09, HU-26, HU-27 y HU-30:
 perfil e historial real, usuarios/roles, bitácora y métricas. Sprint 5 incorpora
-reserva pública, pago Stripe TEST, pre-registro, notificaciones y no-show, pero
-su aceptación integral sigue abierta: Stripe/webhook, SMTP/Mailpit y Playwright
-S5 no fueron ejecutados. La matriz conserva 67 invariantes y el catálogo 19
+reserva pública, pago Stripe TEST, pre-registro, notificaciones y no-show.
+Stripe Checkout TEST, webhook firmado y SMTP/Mailpit tienen aceptación externa;
+la aceptación integral sigue abierta únicamente por Playwright S5. La matriz
+conserva 67 invariantes y el catálogo 19
 permisos. C-00–C-22 y el Bloque 6 están
 cerrados; **Fase C no está completa** antes de C-23/C-24 y el gate definitivo
 del Bloque 7.
@@ -178,9 +179,9 @@ $env:PMS_PRE_REGISTRO_URL = 'http://127.0.0.1:4200/pre-registro'
 
 Para reanudar, vuelve a abrir Mailpit y `stripe listen`, copia su nuevo secreto
 webhook a la variable de la sesión nueva y reinicia el backend. Las variables de
-proceso no sobreviven al cierre de terminal. Esta receta no constituye
-evidencia: en S5.4.2 Stripe CLI y Mailpit no estaban disponibles y las
-integraciones externas y Playwright S5 quedaron sin ejecutar.
+proceso no sobreviven al cierre de terminal. La reanudación de S5.4.2 validó
+Stripe Checkout TEST, webhook firmado y entrega SMTP/Mailpit; Playwright S5
+permanece pendiente.
 
 Endpoints:
 
@@ -328,8 +329,8 @@ Angular 19/19 y build de 377.28 kB. S4.3 registró Playwright Chromium 4/4 y la
 regresión separada `flujo-hotel` 1/1. M2 queda aprobado por el flujo operativo
 de S3 + S4.
 
-**Pendiente:** aceptación integral de Sprint 5 (Stripe TEST/webhook, SMTP/Mailpit
-y Playwright S5), Bloque 7 (C-23/C-24) y su gate definitivo; HU-07 drag-and-drop;
+**Pendiente:** aceptación integral de Sprint 5 (Playwright S5), Bloque 7
+(C-23/C-24) y su gate definitivo; HU-07 drag-and-drop;
 HU-18 precios diferenciados por fecha; HU-10/HU-22/HU-25; facturación fiscal;
 historial de fuera de servicio; OTA, bloqueos y grupos/cupos. Los cobros de folio
 siguen simulados, Stripe está limitado a TEST y el comprobante no tiene validez

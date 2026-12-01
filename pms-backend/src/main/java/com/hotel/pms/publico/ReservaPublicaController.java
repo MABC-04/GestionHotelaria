@@ -32,11 +32,11 @@ public class ReservaPublicaController {
 
     @GetMapping("/disponibilidad")
     public Disponibilidad disponibilidad(
-            @RequestParam LocalDate fechaEntrada,
-            @RequestParam LocalDate fechaSalida,
-            @RequestParam @Min(1) @Max(20) int adultos,
-            @RequestParam(defaultValue = "0") @Min(0) @Max(20) int ninos,
-            @RequestParam(required = false) String tipo) {
+            @RequestParam("fechaEntrada") LocalDate fechaEntrada,
+            @RequestParam("fechaSalida") LocalDate fechaSalida,
+            @RequestParam("adultos") @Min(1) @Max(20) int adultos,
+            @RequestParam(name = "ninos", defaultValue = "0") @Min(0) @Max(20) int ninos,
+            @RequestParam(name = "tipo", required = false) String tipo) {
         return servicio.disponibilidad(
                 new SolicitudBusqueda(fechaEntrada, fechaSalida, adultos, ninos, tipo));
     }

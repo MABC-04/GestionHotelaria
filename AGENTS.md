@@ -5,9 +5,9 @@ especificación, esquema PostgreSQL que impide la sobreventa y backend Spring
 Boot. Estado validado: fases 0/A/B, C-00–C-22 (incluido el Bloque 6) y Sprint 4
 aceptado; hay API/UI operativa de reservas, estancias, folios, cobros simulados,
 housekeeping, perfil, usuarios/roles, bitácora y reportes. S5.1–S5.3 y las
-correcciones S5.4.1/S5.4.2 están implementadas con gates focalizados; Sprint 5
-no está aceptado integralmente porque Stripe/webhook, SMTP/Mailpit y Playwright
-S5 siguen sin ejecución aprobada.
+correcciones S5.4.1/S5.4.2 están implementadas con gates focalizados. Stripe
+Checkout TEST, webhook firmado y SMTP/Mailpit tienen aceptación externa; Sprint
+5 no está aceptado integralmente porque Playwright S5 sigue sin ejecución.
 **Fase C sigue abierta** hasta C-23/C-24 y el gate definitivo del Bloque 7.
 
 Documento rector: `pms-reservas-plan-build.md` (§3 modelo, §4 invariantes, §6
@@ -140,5 +140,5 @@ npm.cmd run e2e -- --project=chromium # requiere backend E2E en 18080
   `PMS_STRIPE_URL_EXITO`, `PMS_STRIPE_URL_CANCELACION`, `PMS_SMTP_HOST`,
   `PMS_SMTP_PORT`, `PMS_SMTP_REMITENTE`, `PMS_SMTP_USUARIO`,
   `PMS_SMTP_CLAVE`, `PMS_SMTP_TLS`, `PMS_SMTP_INTERVALO_MS` y
-  `PMS_PRE_REGISTRO_URL`. La receta portable está en `README.md`; no implica
-  que Stripe CLI, Mailpit o Playwright S5 estén aprobados.
+  `PMS_PRE_REGISTRO_URL`. La receta portable está en `README.md`; Stripe CLI y
+  Mailpit quedaron aprobados en S5.4.2, pero Playwright S5 sigue pendiente.

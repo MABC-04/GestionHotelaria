@@ -27,8 +27,10 @@ Todas las fechas están en ISO 8601. El proyecto sigue un versionado
 
 ### No aceptado / pendiente externo
 
-- Stripe TEST real, webhook mediante Stripe CLI, SMTP/Mailpit y Playwright S5 no
-  se ejecutaron ni se aprueban en este cierre.
+- La reanudación de S5.4.2 aprobó Stripe Checkout TEST real, webhook firmado
+  mediante Stripe CLI y entrega SMTP/Mailpit. Corrigió los nombres explícitos de
+  parámetros públicos y el tipado SQL del filtro opcional nulo.
+- Playwright S5 no se ejecutó ni se aprueba en este cierre.
 - Sprint 5 permanece **parcial**; este cierre documental no sustituye su
   aceptación integral. Fase C también sigue abierta por C-23/C-24.
 

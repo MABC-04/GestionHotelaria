@@ -58,7 +58,8 @@ public class ReservaPublicaService {
                   JOIN precio_noche pn ON pn.tarifa_id = t.id
                                       AND pn.fecha >= :entrada
                                       AND pn.fecha < :salida
-                 WHERE (:tipo IS NULL OR upper(th.codigo) = upper(:tipo))
+                 WHERE (CAST(:tipo AS text) IS NULL
+                        OR upper(th.codigo) = upper(CAST(:tipo AS text)))
                    AND th.capacidad_adultos >= :adultos
                    AND th.capacidad_ninos >= :ninos
                    AND t.vigencia_inicio <= :entrada
